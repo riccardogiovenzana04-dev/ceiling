@@ -33,3 +33,7 @@ Based on **Bounded Agency**, from Riccardo Aleinikov Giovenzana's cybersecurity 
 ## Status
 
 🚧 Being built today. Setup instructions coming soon.
+
+## Research
+
+Evidence on insurance premium flows, go-to-market fit and sponsor platforms: see [research/README.md](research/README.md).
