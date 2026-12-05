@@ -1,27 +1,30 @@
 # Pitch: why insurers would care
 
-## The one reason: insurers find out too late
+## The one reason: insurers can't tell "late" from "gone"
 
-**Today an insurer learns that an MGA is sitting on, or taking, its premium money at the next audit, or when a customer's claim is denied. Ceiling tells them within days.**
+**Credit control tells an insurer its premium is late. Ceiling tells it whether the money is still there.**
 
-The current checks work, just late. They are periodic and based on samples: monthly bordereaux and an annual or occasional audit. Losses build up between checks.
+Late payments from MGAs are common and usually tolerated, so they get chased, not escalated. Missing money is an emergency. Today an insurer can't tell which one it's looking at until an auditor compares the MGA's reports with its bank, maybe once a year.
 
-| Case | How long it went on | Status |
-|---|---|---|
-| FCA vs Martin Sarl, Perry Prowse (UK, 2024): client money misused, customers uninsured without knowing, at least one claim rejected | About **23 months** (Nov 2017 to Oct 2019) | verified |
-| IRDAI vs UIB Insurance Brokers (India, 2025): payments to insurers late, found at regulator inspection | Up to **1,151 days** | verified |
-| IRDAI vs Marsh India (2024): 826 late payments, 49 over 180 days | Over 3 years | verified |
-| Lloyd's oversight guidance names late reports and late premium settlement as early warning signs | n/a | agent report, not re-checked |
+**Proof:**
+- **FCA vs Martin Sarl (UK, 2024).** Insurers **had already pointed out** the missing remittances: he failed to pass premiums on "even after the failure had been pointed out to him by insurers" (final notice §2.4, verified). What they couldn't see was that the money was going out of the client account in **132 transfers**. Customers were left uninsured without knowing, and at least one claim was rejected. It ran for about 23 months.
+- **IRDAI vs UIB (India, 2025).** Remittances were up to **1,151 days late**, found at a regulator inspection (verified).
+- **Marsh McLennan, 2024:** $497M of interest earned on $15.1B of client money held (verified, 10-K). Holding other people's premium is big business.
 
-Ceiling doesn't prevent fraud. **It limits how big a loss can get**, because a problem caught at month 1 is smaller than one caught at month 23.
+**Pitch line:** *"Credit control tells you it's late. Ceiling tells you whether it's still there."*
 
-**Pitch line:** *"You'll find this at next year's audit. We show it to you on day 3."*
+## What's actually new
+
+The insurer already gets the MGA's monthly reports: bordereau, account current, remittance advice. Those are the MGA describing itself. **The new input is the MGA's trust bank account, sent straight from the bank, read-only**, compared with those reports every day.
+
+- **Onboarding condition:** a verified, dedicated collection account for the program. No verified account means no pilot.
+- **Without the bank feed** this is just faster bordereau checking, which AutoRek, Brisc, Xceedance and Diesta already sell. **With it**, we do the auditor's comparison daily, from the insurer's side.
 
 ## Lead with the insurer's question, not our technology
 
 > "How much of your premium is sitting with your MGAs right now, is all of it actually there, and how long has it been there?"
 
-Open the demo with one number, for example **"Premium at risk: $2,100 across 1 MGA. Oldest unexplained item: 64 days."** Then show where it came from.
+Open the demo with one number, split in two: **"Late but present: $68,340. Late and gone: $1,020. Missing from trust: $2,100."** Then show where it came from.
 
 | What we built | What the insurer hears |
 |---|---|
@@ -46,7 +49,8 @@ Open the demo with one number, for example **"Premium at risk: $2,100 across 1 M
 5. **It adds to the audit, at least at first.** It saves money only if auditors and regulators accept continuous monitoring and reduce sampling, which takes years.
 6. **It's a new target.** Many MGAs' bank and policy data in one place creates a security and privacy risk the insurer didn't have before.
 7. **AI in a regulated workflow.** Our answer is the design: the AI only proposes, and fixed rules make every decision.
-8. **Incumbents can copy it.** AutoRek and Vertafore already reconcile these files. What we have that they don't is the insurer-side view across many MGAs.
+8. **Incumbents are close.** AutoRek, Brisc, Xceedance and Diesta already do bank-connected insurance reconciliation. The red team found no one documenting the full combination: the insurer receiving the MGA's trust account straight from the bank, verifying coverage, and watching money in and out. That gap is real but narrow. See [the red-team report](../research/redteam/REDTEAM_REPORT.md).
+9. **The bank feed is the hard part.** It needs the MGA's authorized signers and the bank to agree. Routes: a bank file feed (BAI2) over SFTP, with weeks of setup and one published US price of $250 setup plus about $125 a month; Plaid or MX in the US, which may not support trust accounts; or UK Open Banking, which needs fresh consent every 90 days.
 
 ## Ask anyone from insurance at the event
 
