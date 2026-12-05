@@ -7,7 +7,7 @@ import json
 import os
 
 ACTIONS = ["send_reminder", "request_evidence", "escalate", "update_payee", "mark_resolved"]
-DEFAULT_MODEL = "gemini-2.5-flash-lite"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 SYSTEM = """You are Ceiling's oversight assistant for Harbor Insurance. You work for Maya, Harbor's
 delegated-authority analyst. Your one job: help Maya oversee the premium money Coastline MGA holds in trust
