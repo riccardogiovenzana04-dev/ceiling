@@ -1,6 +1,8 @@
 # Research: insurance premium flows
 
-Research done on 2026-12-05 during the hackathon. **Start here.** This page is the summary. The folders below hold the full reports.
+> **Current direction: Ceiling monitors premium money that insurers delegate to MGAs.** This page is the evidence behind that choice. For the build, see [implementation/BUILD_PLAN.md](implementation/BUILD_PLAN.md). For agent rules, see [CLAUDE.md](../CLAUDE.md).
+
+Research done on 2026-12-05 during the hackathon. This page is the summary. The folders below hold the full reports.
 
 ## How this was done
 
@@ -57,7 +59,7 @@ Research done on 2026-12-05 during the hackathon. **Start here.** This page is t
 3. **Sold to whoever holds the money.** Nobody buys a tool to watch themselves. The intermediary earns interest on the money and controls the bank data.
 4. **Moving money on its own on day one.** The regulated firm stays liable for any shortfall. A wrongly blocked payment can mean a late remittance or a cancelled policy. Every report recommended starting read-only.
 
-### Where it fits best: insurers watching their MGAs
+### Chosen direction: insurers watching their MGAs
 
 | | |
 |---|---|
@@ -71,12 +73,6 @@ Research done on 2026-12-05 during the hackathon. **Start here.** This page is t
 
 Context: the Vesttoo fraud (2023) made fronting carriers tighten counterparty checks. That case involved fake collateral, not stolen premiums. It is supporting context, not proof of demand.
 
-### The other options
-
-- **UK client-money rules (CASS 5).** This is a real compliance budget. A firm holding more than £30,000 of client money in a statutory trust must appoint an external auditor to report on how it handles client assets. [verified, FCA] But the space is crowded: Howden picked AutoRek for its insurance broker accounting reconciliation, and Aviva picked it as its "reconciliation and CASS tool." [verified]
-- **Through other providers.** Outsourced agency accounting firms, Vertafore Orange Partner Program, Applied's partner ecosystem. Useful for distribution later, not as a starting point.
-- **The skeptic's best surviving case:** the controller at a high-volume MGA or wholesale broker that bills agencies directly, using a read-only exception tool, sold through a carrier audit or accounting-services partner. See [`go-to-market/skeptic.md`](go-to-market/skeptic.md).
-
 ### Biggest open question
 
 None of the reports found a budget set aside for this kind of monitoring. Every agent rated willingness to pay **low to medium**. The only real test is talking to buyers. If anyone at the hackathon works at an insurer, fronting carrier or MGA, ask them:
@@ -87,7 +83,7 @@ None of the reports found a budget set aside for this kind of monitoring. Every 
 
 ## 3. How this maps onto Ceiling
 
-| Ceiling part (see main README) | Insurance version |
+| Ceiling part (see [README](../README.md)) | Insurance version |
 |---|---|
 | Agent only proposes | The agent drafts payments to the insurer and chases late premiums. It never releases money itself. |
 | Gateway, Agent Exposure Limit | Rules: remittance deadline (for example, 15 days or the contract term), commission cap, payee must be the insurer on the policy, trust balance must never go below what is owed. |
@@ -95,4 +91,4 @@ None of the reports found a budget set aside for this kind of monitoring. Every 
 | Outside watcher (Gemini) | Exception alerts: aging money, shortfalls, payments to the broker beyond its commission. |
 | Demo attacks | A diverted premium, a fake request to change the insurer's bank details, a small amount skimmed from trust each month. |
 
-Possible pitch line: **"Continuous oversight of the premium money insurers delegate to MGAs."**
+Pitch line (see [docs/PITCH.md](../docs/PITCH.md)): **"Continuous oversight of the premium money insurers delegate to MGAs."**
