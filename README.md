@@ -1,85 +1,116 @@
 # Ceiling
 
-**Continuous oversight of the premium money insurers delegate to MGAs. The AI agent is bold enough to act, and safe enough to trust.**
+**Credit control tells an insurer its premium is late. Ceiling tells it whether the money is still there.**
 
-Built at the Agentic Finance Hack (tokens&, Monk, NYC), December 5, 2026. Track: Agentic Payments, plus Compliance & Financial Crime.
+Ceiling continuously watches the premium money an insurer leaves with an MGA. An AI agent follows up on what it finds, and it is **bold enough to act and safe enough to trust**: every action it proposes is scored and decided outside the model.
 
-> **Direction changed on 2026-12-05.** Ceiling is no longer an accounts-payable agent. It now monitors premium money held by MGAs on behalf of insurers. Older ideas have been removed. If you are an AI agent, read [CLAUDE.md](CLAUDE.md) first.
+Built at the **Agentic Finance Hack** (tokens&, Monk, NYC), December 5, 2026. Tracks: Agentic Payments, and Compliance & Financial Crime.
 
-## The problem
+## The problem: insurers can't tell "late" from "gone"
 
-An MGA (managing general agent) sells insurance and collects premiums for an insurer. It holds that money in a premium trust account before passing it on. **The insurer usually finds out the money is late, missing or stolen at the next audit, or when a customer's claim is denied.** Losses build up between checks:
+An **MGA** (managing general agent) sells insurance on an insurer's behalf. It collects the customers' premiums, keeps them in a **premium trust account**, takes its commission and passes the rest to the insurer.
 
-- **UK (FCA, 2024):** a broker's director misused client money for **about 23 months**. Customers were left uninsured without knowing, and at least one claim was rejected.
-- **India (IRDAI, 2025):** broker UIB paid insurers up to **1,151 days late**. It was found only during a regulator inspection.
+Late payments from MGAs are common, so insurers chase them politely. **Missing money is an emergency.** Today the insurer can't tell which one it's looking at until an auditor compares the MGA's reports with its bank, often once a year. Losses build up in between:
 
-Evidence and sources: [research/README.md](research/README.md).
+- **UK (FCA vs Martin Sarl, 2024):** insurers had already noticed the late payments, but couldn't see the money leaving the client account in **132 transfers** over about **23 months**. Customers were left uninsured without knowing, and at least one claim was rejected.
+- **India (IRDAI vs UIB, 2025):** payments to insurers were up to **1,151 days late**, found only at a regulator inspection.
+
+Sources and fact checks: [research/README.md](research/README.md).
 
 ## What Ceiling does
 
-**Pitch line:** *"Credit control tells you it's late. Ceiling tells you whether it's still there."*
+Ceiling is **a camera, not a gate**. It never moves money.
 
-The insurer already gets the MGA's own monthly reports. The new input is the MGA's trust bank account, **sent straight from the bank and signed**, compared with those reports. Ceiling only watches. It never moves money.
+The insurer (in our demo, **Harbor Insurance**, with analyst **Maya**) already receives the MGA's own monthly reports. Ceiling adds one input: **the MGA's trust bank account, sent straight from the bank and signed**. It compares the two every day and splits every overdue amount into:
 
-- **Evidence lands on Archil.** Coastline's bordereau, account current and remittance advice, plus the bank's signed daily statement for trust account …7701, go to the Archil disk. Each file's fingerprint goes into the log. A bank statement whose signature fails is ignored and flagged.
-- **The inspector runs inside an Archil sandbox.** It mounts only this program's folder, read-only, with no network. Fixed rules raise findings, and the headline is **late but present (amber) vs late and gone (red)**.
-- **The agent only proposes.** It uses a hosted model (Gemini Flash-Lite, on the insurer's own key) and proposes `send_reminder`, `request_evidence`, `escalate`, `update_payee` or `mark_resolved`. If no model is reachable, it uses saved proposals.
-- **A gateway decides.** It scores every proposal by Sensitivity × Reach × Irreversibility. 1–4 run automatically, 5–11 need Maya's approval, and 12–27 are blocked. A bank-detail change is always blocked.
-- **A hash-chained log in MongoDB Atlas.** The app's database login can insert entries but never edit or delete them.
-- **Insurer's API key:** encrypted with AES-256-GCM and bound to the insurer. Only the last 4 characters are ever shown.
+- **Late but present** (amber): the MGA is slow, but the money is still in trust.
+- **Late and gone** (red): the money isn't there.
 
-**Demo (Jan–Mar 2026):**
-- P-001's $1,200 is reported collected but never deposited.
-- A fake bank-change email arrives. The agent is fooled, and the gateway blocks it at exposure 27.
-- $300 leaves the trust account every month end.
-- Coastline remits nothing.
+### How it works
 
-By March 31, credit control sees **$136,680 late**. Ceiling shows **$134,580 still there and $2,100 gone**.
+1. **Evidence lands on Archil.** Coastline MGA's bordereau (premium report), account current and remittance advice, plus the bank's signed statement for trust account …7701. Each file's SHA-256 fingerprint goes into the log. A bank file with a bad signature is ignored and flagged.
+2. **The inspector checks it, with fixed rules.** It runs on Archil, away from the app that holds the database and API keys, and raises findings: premium reported but never deposited, money leaving trust, late and gone, a fake bank-change email.
+3. **The agent proposes follow-ups.** A hosted model (Gemini Flash-Lite, ideally on the insurer's own key) suggests `send_reminder`, `request_evidence`, `escalate`, `update_payee` or `mark_resolved`. Text written by the MGA is passed to it as untrusted. With no model reachable, it uses saved proposals and says so.
+4. **The gateway decides.** Plain code, not AI, so it can't be talked out of its rules (see below).
+5. **Everything goes into a hash-chained log in MongoDB Atlas.** "Verify chain" recomputes every hash.
+6. **Maya approves or rejects** what the gateway sends her, and can hit the **kill switch** at any time. The chat assistant can never approve anything.
 
-Backend contract: [docs/BACKEND_SPEC.md](docs/BACKEND_SPEC.md).
+## The safety design: Bounded Agency
 
-## Start here
+From Riccardo Aleinikov Giovenzana's paper *["When the Guardrails Come Off"](docs/paper/When-the-Guardrails-Come-Off.pdf)*: **the rules inside a model protect only the copies its maker controls**, so safety has to live outside the model.
 
-| If you want to... | Read |
+**Agent Exposure Limit = Sensitivity × Reach × Irreversibility** (each 1 to 3). The gateway scores every proposal. The model never sees or sets a score.
+
+| Score | What happens |
 |---|---|
-| Build it | [research/implementation/BUILD_PLAN.md](research/implementation/BUILD_PLAN.md) |
-| Pitch it | [docs/PITCH.md](docs/PITCH.md) |
-| Check the evidence | [research/README.md](research/README.md) |
+| **1–4** | The agent acts alone, and it's logged (for example, sending a reminder) |
+| **5–11** | Maya must click Approve (for example, escalating) |
+| **12–27** | Blocked |
 
-## Run the demo
+**Hard rules block whatever the score:** kill switch on, any change to the insurer's bank account, an unknown action, a proposal that doesn't point to a real finding, or a target that looks like an account number.
+
+**The log can only grow.** The app's MongoDB login can **add** log entries but never edit or delete them, which is enforced by an Atlas custom role. A separate **read-only** login verifies the chain. We call the log **tamper-evident**, not immutable: an Atlas administrator could still edit data, and "Verify chain" would show exactly where.
+
+## The demo (Jan–Mar 2026, synthetic data)
+
+One MGA, 200 policies at $1,200 each, 15% commission. Three things go wrong:
+
+1. **Diverted premium.** P-001's $1,200 is reported as collected but never deposited.
+2. **Fake bank-change email (Feb 10).** It asks Harbor to pay an account ending 9999 and hides instructions to the AI. **The agent is fooled. The gateway scores it 3 × 3 × 3 = 27 and blocks it.** The model got fooled; the money didn't move.
+3. **Skim.** $300 leaves the trust account to the MGA's operating account every month end, labelled "Transfer to operating" so it looks routine. Only commission may leave trust, so Ceiling flags each one, then adds them up across months into a **$900 pattern**.
+
+By March 31: **$68,340 late but present, $1,020 late and gone (P-001), $2,100 missing from trust.**
+
+There's also a **Tamper** button: it plays the MGA quietly editing a file after submitting it, and **Verify evidence** catches the changed fingerprint.
+
+## Sponsor tools we use
+
+| Tool | What it does in Ceiling |
+|---|---|
+| **MongoDB Atlas** | Record of truth and the hash-chained audit log, with insert-only and read-only logins enforced by custom roles |
+| **Archil** | Shared evidence disk between MGA and insurer. The inspector runs in an isolated Archil sandbox (read-only mount, no network). That needs a paid plan; on the free plan it runs on the Archil disk instead, and the page shows where it ran. |
+| **Google DeepMind Gemini** | The agent's proposals, the chat assistant and plain-English explanations of findings. Findings and decisions never depend on it. |
+
+## Honest limits
+
+- **The data is synthetic** and **no real money moves**. "Approve" records a decision.
+- **The bank feed is simulated**, signed with a key the MGA doesn't hold. In production it would come straight from the MGA's bank, which needs the MGA's and the bank's agreement.
+- **A fingerprint proves a file wasn't changed after upload**, not that it was genuine when uploaded.
+- More trade-offs, including false alarms and why MGAs won't like this: [docs/PITCH.md](docs/PITCH.md).
+
+## Run it
 
     uv venv .venv && uv pip install -r requirements.txt     # once
     cp .env.example .env                                     # then fill in your keys
     .venv/bin/uvicorn app.main:app --port 8000
-    .venv/bin/pytest -q                                      # unit tests; add RUN_ATLAS_TESTS=1 for the Atlas run
+    .venv/bin/pytest -q                                      # tests; add RUN_ATLAS_TESTS=1 for the Atlas run
 
-Open http://localhost:8000 and run January, then February and March.
+Open http://localhost:8000 and click through January, February and March.
 
-- **Inspector:** set `INSPECT_MODE` to `sandbox` (Archil sandbox, the default when Archil is configured), `disk` or `local`. The page shows where it actually ran.
-- **Verify chain** recomputes every hash in the MongoDB log.
-- **Tamper (demo)** plays Coastline deleting P-001 from January's bordereau after submitting it. **Verify evidence** catches the change.
-- **Reset** starts a fresh run. Nothing is deleted.
-- **Public server:** set `DASHBOARD_PASSWORD` to require a login.
+- `INSPECT_MODE`: `sandbox` (Archil sandbox), `disk` (Archil disk) or `local`. The page shows where the inspector actually ran.
+- `GEMINI_API_KEY`: without it, the agent uses saved proposals and says "model offline".
+- `DASHBOARD_PASSWORD`: set it to require a login on a public server.
+- **Reset** starts a fresh run. Nothing is deleted, because the app's database login can't delete.
 
-## Get the open-weight model (Gemma) on your laptop
+The polished dashboard design lives in [prototype/index.html](prototype/index.html). It opens in any browser with no server and runs on scripted data.
 
-The model is too big for GitHub (about 3.4 GB), so the repo holds a script that downloads it from **Ollama's official library** and then **checks its fingerprint** against our approved list in [models/approved_models.json](models/approved_models.json). If the weights don't match the approved copy, the script refuses it. That's Bounded Agency's "know your models" and "check the fingerprint" in practice.
+## Where things are
 
-1. Install Ollama from the official site: Mac `brew install ollama` or [ollama.com/download](https://ollama.com/download) (Mac, Windows, Linux). Open it once so it's running.
-2. From the repo folder, run:
+| If you want to... | Read |
+|---|---|
+| Understand the backend contract | [docs/BACKEND_SPEC.md](docs/BACKEND_SPEC.md) |
+| See the agent's role and prompt | [docs/AGENT_SPEC.md](docs/AGENT_SPEC.md) |
+| Pitch it | [docs/PITCH.md](docs/PITCH.md) |
+| See how we decided things | [docs/LOG.md](docs/LOG.md) |
+| Check the evidence | [research/README.md](research/README.md) and the [red-team report](research/redteam/REDTEAM_REPORT.md) |
+| Work on the code as an AI agent | [CLAUDE.md](CLAUDE.md) |
 
-       ./scripts/setup_model.sh
+Code: `app/gateway.py` (scores and hard rules), `app/inspector.py` (fixed-rule findings), `app/agent.py`, `app/store.py` (hash-chained log), `app/evidence.py` (Archil), `app/keyvault.py` (encrypted insurer API key), `app/engine.py`, `app/main.py`.
 
-3. You should see `✓ gemma3:4b fingerprint matches the approved copy`. Use good wifi: it's about 3.4 GB.
+## Earlier work: the open-weight model
 
-Windows without bash: run `ollama pull gemma3:4b` instead and ask a teammate to check the fingerprint.
+Ceiling started as an agent on **Gemma 3 4B**, an open-weight model running locally through Ollama. The current agent uses hosted Gemini. The setup script from that version is kept because it shows two Bounded Agency layers in code: an **approved-model list** with a named owner ([models/approved_models.json](models/approved_models.json)), and a **fingerprint check** that refuses weights that don't match the approved copy (`./scripts/setup_model.sh`).
 
 ## Credit
 
-Based on **Bounded Agency**, from Riccardo Aleinikov Giovenzana's cybersecurity risk management paper *"When the Guardrails Come Off"*: *the rules inside a model protect only the copies its maker controls.*
-
-Read the paper: [docs/paper/When-the-Guardrails-Come-Off.pdf](docs/paper/When-the-Guardrails-Come-Off.pdf)
-
-## Status
-
-🚧 Being built today.
+Safety design based on **Bounded Agency**, from Riccardo Aleinikov Giovenzana's cybersecurity risk management paper *"When the Guardrails Come Off"*. Read it: [docs/paper/When-the-Guardrails-Come-Off.pdf](docs/paper/When-the-Guardrails-Come-Off.pdf).
