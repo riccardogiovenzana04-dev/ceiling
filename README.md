@@ -1,5 +1,7 @@
 # Ceiling
 
+> ▶ **[Watch the 2:53 demo video](video/ceiling-demo.mp4)**, recorded from the live app (real Gemini, Archil sandbox and MongoDB Atlas). Narration script: [PDF](video/Ceiling-demo-script.pdf) · [text](docs/VIDEO_NARRATION.md)
+
 **Credit control tells an insurer its premium is late. Ceiling tells it whether the money is still there.**
 
 Ceiling continuously watches the premium money an insurer leaves with an MGA. An AI agent follows up on what it finds, and it is **bold enough to act and safe enough to trust**: every action it proposes is scored and decided outside the model.
