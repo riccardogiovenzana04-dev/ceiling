@@ -17,10 +17,12 @@ Evidence and sources: [research/README.md](research/README.md).
 
 ## What Ceiling does
 
-**Pitch line:** *"You'll find this at next year's audit. We show it to you on day 3."*
+**Pitch line:** *"Credit control tells you it's late. Ceiling tells you whether it's still there."*
+
+The insurer already gets the MGA's own monthly reports. The new input is the MGA's trust bank account, **sent straight from the bank, read-only**, compared with those reports every day. Onboarding requires a verified, dedicated collection account. Ceiling only watches. It never moves money.
 
 - **The MGA's evidence lives on Archil.** Premium reports (bordereaux), trust-account bank statements and remittance advices go on a shared disk. The insurer's agent has read-only access. Each file's hash is recorded, so a file changed later is detected.
-- **The agent only proposes.** It reconciles the files inside Archil's isolated sandbox. It proposes actions such as chasing a late payment, escalating, or releasing commission. It never moves money.
+- **The agent only proposes.** It reconciles the files inside Archil's isolated sandbox. It proposes actions such as sending a reminder, requesting evidence or escalating to the analyst. It never moves money.
 - **A gateway decides.** The gateway is plain code with fixed rules, so it can't be talked out of them. It scores every action with the **Agent Exposure Limit**: Sensitivity × Reach × Irreversibility, each from 1 to 3.
   - **1–4:** the agent acts alone, and the action is logged.
   - **6–9:** a human must click Approve.

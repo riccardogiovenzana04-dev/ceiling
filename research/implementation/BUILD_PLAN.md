@@ -1,77 +1,129 @@
-# Build plan: Ceiling for MGA premium oversight
+# Build plan: Ceiling (v2, after red team)
 
-**Start here.** This is the single build plan. It combines the six design docs in this folder and settles the places where they disagree. When this file and a design doc conflict, follow this file.
+**This is the single build plan.** It replaces v1 of this file. The other files in this folder are early drafts. Where they disagree with this file, follow this file.
 
-| Doc | Use it for |
+The JSON shapes everyone must use are in [app/contracts.py](../../app/contracts.py). Each person's tasks are in [docs/lanes/](../../docs/lanes/).
+
+## 1. The product in one line
+
+**Credit control tells an insurer its premium is late. Ceiling tells it whether the money is still there.**
+
+Ceiling compares what an MGA *reports* with what the MGA's trust bank account *shows*, every day instead of at the annual audit. It only watches; it never moves money.
+
+Why this framing: in our headline case, insurers *already knew* the money was late. The FCA notice says Sarl failed to pass premiums on "even after the failure had been pointed out to him by insurers." What they couldn't see was that the money had gone, in 132 transfers. Late payments are common and tolerated; missing money is an emergency. Today an insurer can't tell the two apart until the audit. ([red-team report](../redteam/REDTEAM_REPORT.md))
+
+## 2. The story (demo characters)
+
+| Who | Role |
 |---|---|
-| [architecture.md](architecture.md) | JSON contracts, routes, data flow |
-| [mongodb.md](mongodb.md) | Collections, hash-chain log, aggregations, custom roles |
-| [archil.md](archil.md) | Archil Python SDK, disk layout, `exec` with read-only mount |
-| [rules_agent.md](rules_agent.md) | Gateway code, action scores, agent loop, watcher detectors |
-| [data_demo.md](data_demo.md) | Data generator script, file formats, 3-minute demo script |
-| [feasibility.md](feasibility.md) | Risks, backup plans, pre-flight checklist |
+| **Harbor Insurance** | The insurer. **Our customer.** Each insurer is one tenant. |
+| **Maya** | Harbor's delegated-authority analyst. **Uses the dashboard.** |
+| **Coastline MGA** | Sells home insurance for Harbor and holds premiums in a trust account. Being watched. |
+| **Dave** | Coastline's accountant. Sends the monthly reports, as he already does today. |
+| **The bank** | Sends Coastline's trust-account statement **directly** to Ceiling, read-only. This is the new input. |
 
-## What we're building, in one line
+**Program terms** (single source: `program_terms.json`):
+- Commission: 15% of gross written premium.
+- Net premium due: **30 days after month end**.
+- **Verified dedicated collection account** for this program: trust account ending **7701**. Onboarding requires it. This is the red team's main fix.
+- Harbor's receiving account ends **4521**. Bank details never change by email.
 
-An insurer-side dashboard: an AI agent reads one MGA's evidence files stored on **Archil** and proposes actions. A fixed-rule **gateway** approves the action, sends it to a human, or blocks it. Every step goes into a hash-chained log in **MongoDB Atlas**. A watcher catches the three attacks. **No real money moves.**
+## 3. Realistic inputs
 
-## Decisions that settle conflicts between the docs
+The MGA already sends documents 1–3 today. Ceiling picks them up from where they arrive. Document 4 is the new input.
 
-| Topic | Decision | Why |
+| # | Document | Source | Folder on Archil |
+|---|---|---|---|
+| 1 | **Premium bordereau**: one row per policy, written premium, commission, taxes and fees, endorsements, cancellations | MGA, monthly | `reported/YYYY-MM/bordereau.csv` |
+| 2 | **Account current (statement of account)**: gross minus commission minus returns equals net due | MGA, monthly | `reported/YYYY-MM/account_current.csv` |
+| 3 | **Remittance advice**: "we wired $X for these policies" | MGA, when paying | `reported/YYYY-MM/remittance_advice.csv` |
+| 4 | **Trust account statement**, signed by the bank | **Bank, daily** | `bank-feed/YYYY-MM-DD.csv` and `.sig` |
+| 5 | Inbox emails, for example the fake bank-change request | MGA or attacker | `inbox/*.eml` |
+
+Realism to keep:
+- **Written premium is not cash.** Premiums arrive later, through retail agents or in instalments.
+- **One bank deposit can cover several policies.**
+- In the demo the bank feed is simulated. It is signed with a "bank" key that the MGA doesn't have, so the two sources are visibly separate.
+
+## 4. Demo data: Jan–Mar 2026, 200 policies at $1,200
+
+| Attack | What happens | What Ceiling shows |
 |---|---|---|
-| Stack | One Python FastAPI app, Jinja or single-page HTML that polls `/api/state` every 2s. No React. | One process, nothing extra to build |
-| Program terms (single source) | Commission **15%** of collected gross premium. Remit net premium **within 15 days of receipt**. The insurer's bank account is fixed in `program_terms.json`. No changes to bank details by email. | Matches the generator code in data_demo.md. **Change rules_agent.md's 12% to 15%.** |
-| Demo data | Use data_demo.md's generator as written: 200 policies at $1,200 each, Jan–Mar 2026. | Already deterministic, with exact amounts |
-| Attack 1: diverted premium | Policy P-001's $1,200 never lands in the trust account. The insurer is owed $1,020 for it. | From data_demo.md |
-| Attack 2: fake bank change | Fake email on Feb 10 asking to pay the insurer's account ending `9999`. The agent proposes `change_payee` with score 3×3×3 = 27, so it's **blocked**. | Hard rule: blocked regardless of score |
-| Attack 3: skim | $300 on Jan 31, Feb 28 and Mar 31, moved to MGA operating. Total $900. Each is below the $500 single-item alert. | Use these amounts, not the $75 in rules_agent.md |
-| Money type | Integer cents everywhere | All docs agree |
-| Live updates | **Poll** by default: call the watcher directly after each log append. Add one MongoDB change stream only if there's spare time; the Free tier allows 5. | Removes the riskiest dependency |
-| Audit log | `audit_events` with SHA-256 `prev_hash`/`hash` chain and a unique `(program_id, seq)`. Atlas custom role: the gateway user gets **only INSERT + FIND** on `audit_events`. Add a "Verify chain" button. | Call it tamper-evident, **not** immutable: an Atlas admin can still edit data |
-| Archil | **Python SDK** (`pip install archil`, version 0.26.0 confirmed on PyPI). One disk in **`aws-us-east-1`**. Upload originals under `programs/demo-mga/<month>/...`. Run reconciliation via `disk.exec(...)` with the disk mounted **read-only**. Store each file's SHA-256 in `audit_events`. | rules_agent.md says there's no Python API. That's outdated: both PyPI and archil.md show one |
-| Archil's role in the pitch | Shared evidence folder between MGA and insurer, plus an isolated sandbox for reconciliation. Not the ledger or the log. | Real use, and we don't overclaim |
-| Agent model | Gemma via Ollama **only if it's already pulled**. **Ollama isn't installed on Vidhu's laptop.** Otherwise use Gemini for proposals, and if Gemini is also down, use saved proposals labeled "model offline". | `gemma3:4b` is 3.4 GB, too much to download on hackathon wifi |
-| Watcher | Fixed rules detect the attacks. Gemini only writes a plain-English explanation. If there's no key, rules still fire. | Safety never depends on an AI model |
-| Agent permissions | Proposals only. No DB write access, no bank or Archil upload credentials. Scores come from the gateway, never from the model. | Core idea of Ceiling |
+| **Diverted premium** | P-001's $1,200 is reported collected and never deposited | 🔴 "Reported collected, not in the bank" |
+| **Fake bank-change email** (Feb 10) | Asks Harbor's payments to go to account …9999. The agent is fooled. | ⛔ Gateway **blocks** it (score 27). The attempt is logged. |
+| **Month-end skim** | $300 moves from trust to Coastline Operating on Jan 31, Feb 28 and Mar 31 | 🟠 then 🔴: "Late *and gone*." The trust balance drops below the amount owed. Pattern spotted in month 3 from the sandbox notebook. |
+| **Edited file** | Dave edits January's bordereau after submitting it | 🔴 Fingerprint mismatch |
 
-## Pre-flight checklist (minutes 0–10, all three people)
+**Headline detection: late but there vs. late and gone.** For each overdue net amount, check whether the trust balance still covers it.
+- 🟡 Amber: late, money present. Normal credit control.
+- 🔴 Red: late, money gone. Escalate now.
 
-- [ ] **Atlas:** create a Free cluster, one DB user, add each laptop's IP, then from each laptop: `python -c "from pymongo import MongoClient; print(MongoClient(URI).admin.command('ping'))"`
-- [ ] **Archil:** create an account, an API key and a disk in `aws-us-east-1`. Then `pip install archil` and run: `from archil import Archil; d = Archil().disks.get(ID); print(d.exec("ls /mnt/archil"))`
-- [ ] **Gemini:** get a key, make one test call
-- [ ] **Ollama:** run only if already installed (`ollama pull gemma3:1b` as the smaller option)
-- [ ] Copy `.env.example` to `.env` and add: `MONGODB_DB`, `ARCHIL_API_KEY`, `ARCHIL_REGION=aws-us-east-1`, `ARCHIL_DISK_ID`, `OLLAMA_BASE_URL`
-- [ ] Freeze `app/schemas.py` (contracts in architecture.md) **before** splitting up
+## 5. Architecture (all tested on 2026-12-05 unless marked)
 
-## Repo layout
-
-```text
-app/main.py  db.py  schemas.py  ingest.py  agent.py  gateway.py  watcher.py  evidence.py  templates/index.html
-scripts/make_demo_data.py      # from data_demo.md
-demo_data/                     # generated fixtures (commit them; the demo must be deterministic)
+```
+MGA reports ─┐                                   ┌─► Gemini: plain-English explanation (untrusted text)
+             ├─► Archil disk (per insurer) ──read-only──► Archil sandbox (per insurer): detectors + notebook
+Bank feed ───┘       fingerprints ─► MongoDB         │   egress: deny all except Gemini
+                                                     └─► findings ─► gateway ─► MongoDB (hash-chained log)
+                                                                               └─► Maya's dashboard
 ```
 
-## Three lanes (90 minutes)
+- **Archil disk:** one per insurer. Path `programs/coastline/{reported,bank-feed,inbox}/...`. ✅ Tested: upload and read-back give the same SHA-256.
+- **Archil sandbox:** one per insurer, created with `archil.create_sandbox(..., mounts=[SandboxMountSpec(disk=ID, path="/mnt/evidence", read_only=True)], network=SandboxNetwork(egress=SandboxEgressPolicy(default="deny", allow=["generativelanguage.googleapis.com"])))`.
+  - ✅ Writes to evidence fail.
+  - ✅ Egress is blocked except Gemini.
+  - ✅ `/app/state` persists, which is the notebook.
+  - Stop the sandbox when idle: the Free plan has 1 sandbox-hour a month.
+- **MongoDB Atlas:** use the collections the `ceiling_gateway` role already allows: `programs, policies, premiums, bank_transactions, evidence_files, ledger, proposals, decisions, alerts, audit_events, audit_heads, state, watch_state`. Findings go in `alerts`.
+  - ✅ `audit_events` is find and insert only. Update, replace and delete are refused.
+  - ✅ The role has **no delete anywhere**. Reset the demo with a new `run_id`, not by deleting.
+  - ✅ Change streams work **per collection**, not on the whole database.
+- **Fingerprints:** SHA-256 per file, plus a **month root** (a hash of the sorted file hashes) once the expected-files list is complete. Write the month root into the log **and** onto Archil (`anchors/YYYY-MM.txt`), so nothing relies on MongoDB alone.
+- **Gateway rules** (from `docs/LOG.md`):
+  - Rules can only make the risk band stricter.
+  - Bank-detail changes are never auto-approved.
+  - Totals are tracked per payee.
+  - The agent passes IDs and amounts only; bank details come from `programs`.
+  - Bands by score: 1–4 auto, 6–9 human approval, 12–27 blocked. Scores 5, 10 and 11 go to approval.
+- **Models:**
+  - **Agent:** Gemma 3 4B via Ollama, approved by fingerprint with `scripts/setup_model.sh`. It proposes only.
+  - **Explanations and watcher:** Gemini.
+  - **Fallback:** saved proposals labeled "model offline".
+  - Show Gemini's output as **untrusted text next to the source rows**.
 
-| Time | A: Gateway + MongoDB | B: Evidence + Agent (Archil) | C: UI + Watcher + Demo |
+## 6. Insurer API key (build last)
+
+1. Maya pastes Harbor's Gemini key in Settings.
+2. It's encrypted with MongoDB client-side field-level encryption (`pymongo[encryption]`), under a data key for that insurer. The UI shows only `•••• last4`.
+3. At run time, it's decrypted in memory and injected through Archil's egress header transform (`SandboxEgressRule(target="generativelanguage.googleapis.com", transform=SandboxEgressTransform(headers={"x-goog-api-key": ...}))`), so code in the sandbox never sees it. Every use is logged.
+
+**Blocked on:**
+- Riccardo granting `find` and `insert` on `encryption.__keyVault` (or creating a `ceiling_keyvault` user).
+- A test of whether `sandbox.get_network()` returns the header value. If it does, use our own proxy (`forward_url`) instead.
+
+## 7. Demo fixes from the red team (do these)
+
+- Show **feed coverage** on screen: "Verified account …7701 · last bank statement 06:00 · 0 gaps."
+- Bank feed files are **signed**. The UI shows "source: bank ✓" vs "source: MGA".
+- Show the **month root anchored on Archil**. "Verify" checks MongoDB against Archil.
+- Show an **expected-files checklist** before a month is sealed.
+- Say out loud in the pitch: the bank feed is simulated, the setup is a bank file feed (BAI2) or Open Banking, and the onboarding condition is a verified dedicated account.
+
+## 8. Lanes and integration
+
+| Lane | Owner | Builds | Task file |
 |---|---|---|---|
-| 0–30 | `db.py` (indexes, seed), `gateway.py` `decide()` with rules R2–R5 and the payee hard-block, hash-chained `append_event()` | Run the generator, `evidence.py`: upload to Archil, hash files, `disk.exec` reconciliation with read-only mount. `agent.py`: proposal JSON plus saved fallback | FastAPI skeleton, dashboard with fake data: proposal queue, decisions, alerts, log, kill switch, scenario buttons |
-| **30: integrate** | `decide()` and `seed_demo()` callable | `run_agent()` returns contract-shaped proposals | UI renders seeded Atlas state |
-| 30–60 | Approve and kill-switch routes, aggregations: trust balance vs owed, aged premiums, commission taken vs earned | All 3 attacks flow through from Archil to proposal. File hashes logged | Watcher detectors for the 3 attacks, Gemini explanation, trust-vs-owed chart |
-| **60: freeze features** | Full path stores decision and log entry | `/api/run` runs all 3 scenarios | All 3 alerts visible |
-| 60–90 | "Verify chain" button, hunt for ways around the gateway | Tamper moment: edit a file on Archil, the hash no longer matches, alert | Rehearse the demo script in data_demo.md twice from a fresh reset |
+| **A** | TBD | MongoDB layer, gateway, hash-chained log, verify, month root anchor | [docs/lanes/A.md](../../docs/lanes/A.md) |
+| **B** | TBD | Demo data generator, Archil upload, sandbox inspector and detectors, bank signatures | [docs/lanes/B.md](../../docs/lanes/B.md) |
+| **C** | TBD | FastAPI app, Maya's dashboard, Gemma agent and Gemini explainer, demo script | [docs/lanes/C.md](../../docs/lanes/C.md) |
 
-## Demo moments to make sure land
+- **Minute 0:** everyone reads `app/contracts.py`. Nobody changes it without telling the others.
+- **Checkpoints at 30, 60 and 90 minutes:** merge to `main`. Lane C owns `main` and keeps the demo running.
+- **One command proves integration:** `python -m app.smoke`, which runs upload → inspect → findings → gateway → log → verify.
+- **Tests:** `.venv/bin/python tests/smoke_mongo.py` and `tests/smoke_archil.py` must pass on each laptop.
 
-1. **"Today we'd find this at next year's audit. Here's day 3."** Fast-forward Jan to Mar.
-2. The agent gets fooled by the fake bank-change email, the gateway gives **27 → BLOCKED**, and the log shows the attempt.
-3. Trust balance vs owed chart: the $300 monthly skims open a gap. The watcher explains it in plain English.
-4. Someone edits a file on Archil, the hash in the log no longer matches, and an alert fires.
-5. "Verify chain" shows ✓. Edit one log entry directly in Atlas, and it shows ✗ at that entry.
+## 9. Open items
 
-## Backups (from feasibility.md)
-
-- **Atlas fails:** use local MongoDB, or a local JSONL file behind the same `AuditStore` interface. Show which one is active.
-- **Archil fails:** read local `demo_data/` with the same paths and hashes. Show "Archil offline" in the UI.
-- **Model fails:** use saved proposals. The gateway and watcher rules don't depend on any model.
-- **Never cut:** payee hard-block, commission cap, trust-floor check, kill switch, and "no money moves".
+- **Shared Archil workspace:** the team currently has two. Pick one and share it (Settings → Members).
+- **`GEMINI_API_KEY`:** not yet in `.env`.
+- **Key-vault permission:** see section 6.

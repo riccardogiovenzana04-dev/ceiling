@@ -4,6 +4,18 @@ A running record of how the idea and design changed. Newest entries at the top. 
 
 ---
 
+## 5 Dec 2026: Plan v2 after the red team (current)
+
+- **Framing:** "Credit control tells you it's late. Ceiling tells you whether it's still there." It's a camera, not a gate: Ceiling never moves money.
+- **Why:** in the FCA Sarl case, insurers had *already* pointed out the missing remittances (final notice §2.4). Detecting lateness wasn't the gap. Telling late-but-present from late-and-gone was.
+- **New input:** a signed, read-only bank feed of a verified, dedicated collection account (…7701), compared with the bordereau, account current and remittance advice the MGA already sends.
+- **Program terms:** 15% commission, net due 30 days after month end.
+- **Tested:**
+  - Archil: read-only sandbox mount, deny-by-default egress except Gemini, persistent `/app/state`.
+  - MongoDB: `audit_events` is insert-only, there's no delete anywhere, and change streams work per collection.
+- **Red team verdict:** marginal as written. Its main fix, now adopted, is to require a bank-verified dedicated account at onboarding. Report: [research/redteam/REDTEAM_REPORT.md](../research/redteam/REDTEAM_REPORT.md).
+- **Build:** [BUILD_PLAN.md](../research/implementation/BUILD_PLAN.md) v2, [app/contracts.py](../app/contracts.py), task files in [docs/lanes/](lanes/).
+
 ## 5 Dec 2026: Safety research added to the repo
 
 - Added [research/safety/](../research/safety/): the agent-safety evidence report, the insured-side premium report (background only), and the raw notes behind both.
