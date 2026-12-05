@@ -50,7 +50,18 @@ DASHBOARD = Path(__file__).resolve().parent.parent / "prototype" / "index.html"
 
 @app.get("/")
 def index():
-    """The dashboard design (prototype/index.html) with live.js added: same file the team edits, live data."""
+    """The demo dashboard: three screens, every value from the live API (app/static/demo.html + demo.js)."""
+    return FileResponse(STATIC / "demo.html", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/static/demo.js")
+def demo_js():
+    return FileResponse(STATIC / "demo.js", media_type="application/javascript", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/prototype")
+def prototype():
+    """The earlier design prototype with live.js added. Kept for the team; not the demo."""
     html = DASHBOARD.read_text()
     html = html.replace("</body>", '<script src="/static/live.js"></script>\n</body>', 1)
     return HTMLResponse(html, headers={"Cache-Control": "no-store"})
