@@ -1,5 +1,7 @@
 # Wiring the dashboard prototype to the backend
 
+> **Update 5 Dec (evening):** the demo dashboard at `/` is now `app/static/demo.html` + `demo.js`: three screens (Premium review, Follow-ups, Verification) that show only live API values. It replaced the prototype after the purple-team review found invented content in it (see `research/redteam/PURPLE_TEAM_2026-12-05.md` and `docs/DEMO_SCRIPT.md`). The prototype with `live.js` is still served at `/prototype`. The route table below applies to both.
+
 `prototype/index.html` runs on scripted data. The backend (`app/`, contract in [BACKEND_SPEC.md](BACKEND_SPEC.md)) now produces the same story from real files, with a real Archil sandbox, MongoDB log and gateway. To go live, swap the prototype's constants for `GET /api/state` (poll every 2 seconds) and point its buttons at the routes below. **The layout and copy can stay.**
 
 ## Buttons → routes
