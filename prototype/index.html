@@ -127,6 +127,7 @@ h2{font-size:15px;margin:0;font-weight:620;letter-spacing:-.01em}
 .kpi .label{font-size:15px;color:var(--text);font-weight:620;display:flex;align-items:center;gap:7px;letter-spacing:-.01em}
 .kpi .val{font-size:26px;font-weight:650;letter-spacing:-.025em;margin-top:6px}
 .kpi .note{font-size:13px;color:var(--faint);margin-top:2px}
+.kpi .note{background:none;padding:0;border-radius:0}
 .kpi.red .val{color:var(--red)} .kpi.amber .val{color:var(--amber)}
 .sw-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
 .coverage{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;font-size:12.5px;color:var(--muted)}
@@ -146,7 +147,7 @@ tr.click{cursor:pointer}
 
 /* spreadsheet tables (tabular review) */
 .sheet-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
-table.sheet{border-collapse:separate;border-spacing:0;font-size:13px}
+table.sheet{border-collapse:separate;border-spacing:0;font-size:13px;width:max-content;min-width:100%}
 table.sheet th{background:#fff;color:var(--text);font-size:13px;font-weight:540;padding:11px 12px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);position:sticky;top:0;z-index:1}
 table.sheet th .hi{display:inline-flex;align-items:center;gap:8px}
 table.sheet th .hi .ic{width:14px;height:14px;color:var(--faint)}
@@ -185,6 +186,15 @@ button.tag{cursor:pointer}
 .findings{display:flex;flex-direction:column;padding:0 6px 6px}
 .frow{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:0 14px;align-items:center;padding:13px 12px;border:0;border-bottom:1px solid var(--line-2);background:none;text-align:left;width:100%;border-radius:10px;transition:background-color 120ms ease}
 .frow:last-child{border-bottom:0}
+.findings{container-type:inline-size}
+.frow .meta{white-space:nowrap;overflow:hidden}
+.frow .meta>span:last-child{overflow:hidden;text-overflow:ellipsis}
+@container (max-width:620px){
+  .frow{grid-template-columns:28px minmax(0,1fr) auto;align-items:start}
+  .frow .sc{margin-top:1px}
+  .frow .pills{grid-column:2;grid-row:2;justify-content:flex-start;margin-top:8px}
+  .frow .amt{grid-column:3;grid-row:1/3}
+}
 @media (hover:hover) and (pointer:fine){.frow:hover{background:#fafafa}}
 .frow.done .t{color:var(--muted)}
 .sc{width:22px;height:22px;display:grid;place-items:center}
@@ -196,7 +206,7 @@ button.tag{cursor:pointer}
 .pills{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 .pill-code{display:inline-flex;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:520;background:var(--violet-bg);color:var(--violet);border:1px solid var(--violet-line);white-space:nowrap}
 .frow .amt{text-align:right;min-width:86px}
-.frow .amt b{display:block;font-size:14px;font-weight:620}
+.frow .amt b{display:block;font-size:14px;font-weight:620;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:auto}
 .frow .amt small{color:var(--faint);font-size:11.5px}
 .enter{animation:enter 320ms var(--ease-out) both}
 @keyframes enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
