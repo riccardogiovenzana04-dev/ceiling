@@ -4,6 +4,17 @@ A running record of how the idea and design changed. Newest entries at the top. 
 
 ---
 
+## 5 Dec 2026: Demo video
+
+- **Added (PR #20):** the 2:53 narrated demo video ([video/ceiling-demo.mp4](../video/ceiling-demo.mp4)), its script as PDF, and the recording and voice-over tooling in [video/](../video/). The script and narration text are in [DEMO_SCRIPT.md](DEMO_SCRIPT.md) and [VIDEO_NARRATION.md](VIDEO_NARRATION.md).
+- **Also:** a three-screen live dashboard for the demo and a purple-team review ([research/redteam/PURPLE_TEAM_2026-12-05.md](../research/redteam/PURPLE_TEAM_2026-12-05.md)).
+
+## 5 Dec 2026: Pitch deck
+
+- **Added [pitch/](../pitch/):** the 10-slide deck as PowerPoint (with speaker notes and timings) and PDF, plus its HTML source.
+- **Story, about 4:45:** problem (premium sits in the MGA's bank account; the insurer sees a monthly report and a visit twice a year) → real cases (Martin Sarl, UIB, Marsh) → late vs gone ($134,580 in trust, $2,100 missing) → how Ceiling compares the MGA's reports with the signed bank feed → live demo → the gateway (bank-detail change scores 27, blocked) → tamper-evident log and law map → buyer and what's hard → close.
+- **Look:** follows the dashboard redesign (Inter, navy, one lime accent) with consulting-style exhibits and drawn finance and insurance backgrounds.
+
 ## 5 Dec 2026: Security layer and hardened deployment
 
 - **In the app ([app/security.py](../app/security.py), two lines in `main.py`):**
