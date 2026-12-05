@@ -222,3 +222,9 @@ def put_llm_key(body: KeyIn):
     store.append_event(pid, "settings.llm_key_set", "maya",
                        {"last4": rec["last4"], "fingerprint": rec["fingerprint"], "alg": rec["alg"]})
     return keyvault.public_view(rec)
+
+
+# Security layer: headers, cross-site check, login lockout, /api/security and /security.
+# Added last so it wraps every route and the login check above. See app/security.py.
+from . import security  # noqa: E402
+security.install(app)

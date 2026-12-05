@@ -577,7 +577,8 @@ const ICONS={
  approvals:'<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8.5l3 3 7-7"/></svg>',
  log:'<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2h8v12H4z"/><path d="M6 5h4M6 8h4M6 11h2"/></svg>',
  rules:'<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2l5 2v4c0 3-2.2 5-5 6-2.8-1-5-3-5-6V4z"/></svg>',
- conn:'<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 10l4-4"/><path d="M7 4.5l1.2-1.2a2.5 2.5 0 013.5 3.5L10.5 8M9 11.5l-1.2 1.2a2.5 2.5 0 01-3.5-3.5L5.5 8"/></svg>'
+ conn:'<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 10l4-4"/><path d="M7 4.5l1.2-1.2a2.5 2.5 0 013.5 3.5L10.5 8M9 11.5l-1.2 1.2a2.5 2.5 0 01-3.5-3.5L5.5 8"/></svg>',
+ security:'<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg>'
 };
 const visibleF=()=>F.filter(f=>f.step<=S.step);
 function status(f){ if(S.fst[f.id])return S.fst[f.id]; if(S.step>=3&&(f.id==="F-102"||f.id==="F-202"))return"grouped"; return"open"}
@@ -590,10 +591,10 @@ function renderSide(){
   const reds=openF().filter(f=>f.sev==="red").length, amb=openF().filter(f=>f.sev==="amber").length;
   const nav=(v,ic,label,count,cls)=>`<button class="nav ${S.view===v?"active":""}" data-view="${v}">${ICONS[ic]}<span class="lbl">${label}</span>${count||count===0?`<span class="count ${cls||""}">${count}</span>`:""}</button>`;
   $("side").innerHTML=`<div class="side-title">Oversight</div><button class="create" id="nextBtn"></button>`+
-    `<h6>Views</h6>`+nav("overview","overview","Overview",openF().length)+nav("approvals","approvals","Approvals",pending().length,pending().length?"amber":"")+nav("log","log","Audit log",S.log.length)+nav("rules","rules","Rules & thresholds")+nav("conn","conn","Connections")+
+    `<h6>Views</h6>`+nav("overview","overview","Overview",openF().length)+nav("approvals","approvals","Approvals",pending().length,pending().length?"amber":"")+nav("log","log","Audit log",S.log.length)+nav("rules","rules","Rules & thresholds")+nav("conn","conn","Connections")+`<button class="nav" data-href="/security">${ICONS.security}<span class="lbl">Security</span></button>`+
     `<h6>MGAs</h6>`+nav("coastline","mga","Coastline MGA",reds+amb,reds?"red":amb?"amber":"")+
     `<div class="foot">Harbor Insurance · tenant <span class="mono">harbor</span><br>Program terms v2 · 15% · net due 30 days</div>`;
-  document.querySelectorAll(".nav").forEach(b=>b.onclick=()=>{S.view=b.dataset.view;render()});
+  document.querySelectorAll(".nav").forEach(b=>b.onclick=()=>{ if(b.dataset.href){location.href=b.dataset.href;return} S.view=b.dataset.view;render()});
 }
 function renderTimebar(){
   const st=MONTHS.map((m,i)=>`<div class="mstep ${i<S.step?"done":""} ${i===S.step-1?"current":""}"><span class="dot"></span>${m.label}</div>`).join("");

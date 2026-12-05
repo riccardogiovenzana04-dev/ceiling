@@ -185,7 +185,7 @@ The agent only proposes. It has no database, bank or Archil credentials.
 
   Every proposal has `finding_id` equal to its finding and `amount_cents` equal to the finding's amount.
 - `build_prompt(findings, emails, terms, question=None) -> str`: email bodies and evidence text appear only inside a block marked `UNTRUSTED`.
-- `propose(findings, emails, terms, api_key=None, question=None) -> (dict, str)`: returns the parsed reply and a label for the model used. Uses Gemini when it has a key (`api_key`, else env `GEMINI_API_KEY`; model from `GEMINI_MODEL`, default `gemini-2.5-flash-lite`). Otherwise, or on any error, it returns `{"message": ..., "proposals": saved_proposals(findings)}` with a label that starts with `"model offline"`.
+- `propose(findings, emails, terms, api_key=None, question=None) -> (dict, str)`: returns the parsed reply and a label for the model used. Uses Gemini when it has a key (`api_key`, else env `GEMINI_API_KEY`; model from `GEMINI_MODEL`, default `gemini-3.5-flash-lite`). Otherwise, or on any error, it returns `{"message": ..., "proposals": saved_proposals(findings)}` with a label that starts with `"model offline"`.
 
 ## 7. Key vault: `app.keyvault`
 
@@ -219,3 +219,13 @@ This is the same app as PR #6, with additions. Every response is JSON. A key is 
 If env `DASHBOARD_PASSWORD` is set, every route needs HTTP Basic auth (user `maya` or env `DASHBOARD_USER`).
 
 The database login can't delete anything, so a reset starts a new `program_id`.
+
+## 9. Security layer: `app.security`
+
+Installed last in `app.main` (`security.install(app)`), so it wraps every route and the login check. Rules mapped to law in [SECURITY_LAW_MAP.md](SECURITY_LAW_MAP.md).
+
+- **Headers on every response:** `Content-Security-Policy` (self only, `frame-ancestors 'none'`, `object-src 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`. `Strict-Transport-Security` is added only when the request arrived over HTTPS (`X-Forwarded-Proto: https`). `/api/*` responses carry `Cache-Control: no-store`.
+- **Cross-site check:** `origin_allowed(method, host, origin, referer)`. A POST/PUT/PATCH/DELETE is refused with 403 when its `Origin` (or, if absent, `Referer`) names a different host, or when `Origin` is `null`. A request with neither header is allowed (scripts, tests). Each refusal appends `security.cross_site_blocked` to the audit log.
+- **Login lockout:** `Lockout(limit=10, window=300, lock_for=300)`. Each 401 on a request that carried an `Authorization` header counts as a failure for the client address (taken from `X-Forwarded-For` only when the connection comes from 127.0.0.1, i.e. Caddy). At the limit the address gets 429 for every request until the lock expires, and `security.login_locked` is logged. A successful login clears the count.
+- **`GET /api/security`:** `build_posture(facts)` returns `{checked_at, summary {ok, warn, fail}, controls[], model, law_map}`. Each control is `{id, group, control, status, detail, proves, law}` with `status` in `ok`/`warn`/`fail`. The ids are `bank_signature`, `evidence_hash`, `sandbox`, `agent_isolation`, `gateway`, `kill_switch`, `chain`, `log_role`, `anchor`, `login`, `mfa`, `lockout`, `https`, `headers`, `key_vault`, `secrets`. `build_posture` never raises on missing facts. `log_role` is tested live: an update and a delete on `audit_events` with a filter that matches nothing must both be refused by the database (`insert_only`). Otherwise it reports `can_modify` (fail).
+- **`GET /security`:** the page that renders `/api/security`, served from `app/static/security.html`.
