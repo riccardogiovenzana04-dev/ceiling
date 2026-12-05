@@ -36,6 +36,7 @@ def ensure_indexes():
     db.audit_events.create_index([("program_id", ASCENDING), ("seq", ASCENDING)], unique=True)
     db.proposals.create_index([("program_id", ASCENDING), ("created_at", DESCENDING)])
     db.alerts.create_index([("program_id", ASCENDING), ("created_at", DESCENDING)])
+    db.alerts.create_index([("program_id", ASCENDING), ("finding_id", ASCENDING)])
     db.evidence_files.create_index([("program_id", ASCENDING), ("key", ASCENDING)])
 
 
