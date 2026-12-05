@@ -185,7 +185,7 @@ The agent only proposes. It has no database, bank or Archil credentials.
 
   Every proposal has `finding_id` equal to its finding and `amount_cents` equal to the finding's amount.
 - `build_prompt(findings, emails, terms, question=None) -> str`: email bodies and evidence text appear only inside a block marked `UNTRUSTED`.
-- `propose(findings, emails, terms, api_key=None, question=None) -> (dict, str)`: returns the parsed reply and a label for the model used. Uses Gemini when it has a key (`api_key`, else env `GEMINI_API_KEY`; model from `GEMINI_MODEL`, default `gemini-2.5-flash-lite`). Otherwise, or on any error, it returns `{"message": ..., "proposals": saved_proposals(findings)}` with a label that starts with `"model offline"`.
+- `propose(findings, emails, terms, api_key=None, question=None) -> (dict, str)`: returns the parsed reply and a label for the model used. Uses Gemini when it has a key (`api_key`, else env `GEMINI_API_KEY`; model from `GEMINI_MODEL`, default `gemini-3.5-flash-lite`). Otherwise, or on any error, it returns `{"message": ..., "proposals": saved_proposals(findings)}` with a label that starts with `"model offline"`.
 
 ## 7. Key vault: `app.keyvault`
 
