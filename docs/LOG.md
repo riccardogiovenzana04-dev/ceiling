@@ -29,6 +29,22 @@ A running record of how the idea and design changed. Newest entries at the top. 
   - a Rules & thresholds page for auditors
   - an audit pack export
 
+## 5 Dec 2026: Agent spec, chat panel, VPS
+
+- **Team discussion:** the agent needs a defined job and context, not a general-purpose chatbot. The product is a small insurer-side dashboard that Maya (Harbor) logs into. The agent lives in a chat on that dashboard and works through one case. It runs on a VPS.
+- **Spec:** [AGENT_SPEC.md](AGENT_SPEC.md), aligned with Plan v2 (PR #7). It contains:
+  - the agent's identity and scope (Harbor's assistant for Coastline MGA's trust account …7701)
+  - the Q1 2026 case walkthrough
+  - the system prompt
+  - context instead of a tool loop, with output as v2 `Proposal` JSON
+  - a `POST /api/chat` endpoint
+  - the VPS setup (8 GB RAM for Gemma; systemd + Caddy + ufw; Ollama on 127.0.0.1 only)
+  - a build brief for lane C's coding agent
+- **Rule:** Approve is a button, never a chat message.
+- **Open:**
+  - ~~claim or premium?~~ **Decided: premium review.** Claims are out of scope.
+  - the chat panel and the VPS aren't in lane C yet
+
 ## 5 Dec 2026: Plain-English 8-step story checked
 
 - **The team's 8-step story:** shared box (Archil) → fingerprints in MongoDB → locked glass room (Archil sandbox) → detective with a notebook (fixed rules plus memory) → helper (Gemini) → rule-checker (gateway) → diary (hash-chained log) → dashboard.
