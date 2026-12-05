@@ -6,18 +6,19 @@ A running record of how the idea and design changed. Newest entries at the top. 
 
 ## 5 Dec 2026: Agent spec, chat panel, VPS
 
-- **Team discussion:** the agent needs a defined job and context, not a general-purpose chatbot. The product is a small insurer-side dashboard that someone at the insurer logs into. The agent lives in a chat on that dashboard and walks through one case. It runs on a VPS.
-- **Spec:** [AGENT_SPEC.md](AGENT_SPEC.md). It contains:
-  - the agent's identity and scope (Northstar's analyst assistant for Pinecone MGA's trust account)
-  - the simulated Q1 2026 case walkthrough
+- **Team discussion:** the agent needs a defined job and context, not a general-purpose chatbot. The product is a small insurer-side dashboard that Maya (Harbor) logs into. The agent lives in a chat on that dashboard and works through one case. It runs on a VPS.
+- **Spec:** [AGENT_SPEC.md](AGENT_SPEC.md), aligned with Plan v2 (PR #7). It contains:
+  - the agent's identity and scope (Harbor's assistant for Coastline MGA's trust account …7701)
+  - the Q1 2026 case walkthrough
   - the system prompt
-  - read-only tools, with a JSON output schema in place of a tool loop
-  - VPS setup (systemd + Caddy + ufw, Ollama on 127.0.0.1 only)
-  - a build brief to paste into a coding agent
+  - context instead of a tool loop, with output as v2 `Proposal` JSON
+  - a `POST /api/chat` endpoint
+  - the VPS setup (8 GB RAM for Gemma; systemd + Caddy + ufw; Ollama on 127.0.0.1 only)
+  - a build brief for lane C's coding agent
 - **Rule:** Approve is a button, never a chat message.
 - **Open:**
-  - the team said "processing an insurance claim", but the fixed direction is premium oversight, so this needs confirming
-  - `release_commission` is missing from the action enum
+  - the discussion said "processing an insurance claim", but the fixed direction is premium oversight, so this needs confirming
+  - the chat panel and the VPS aren't in lane C yet
 
 ## 5 Dec 2026: Plain-English 8-step story checked
 
