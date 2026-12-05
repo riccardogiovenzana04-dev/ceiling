@@ -4,6 +4,58 @@ A running record of how the idea and design changed. Newest entries at the top. 
 
 ---
 
+## 5 Dec 2026: Insurer dashboard prototype
+
+- **Built [prototype/index.html](../prototype/index.html):** what Harbor's analyst Maya sees. It's a single self-contained file with no server, keys or network, so it works for the demo video even if the backend or wifi fails.
+- **Contents:**
+  - KPIs: premium at risk, late but present, late and gone
+  - bank-feed coverage
+  - trust vs required chart, plus a shortfall chart
+  - finding cards with a drawer showing proof rows, fingerprints and "AI summary (unverified)"
+  - approvals queue with S×R×I scores
+  - chat with the assistant (which proposes only)
+  - hash-chained audit log with Verify and a simulated admin edit
+  - kill switch
+  - connections page
+- **The story:** a Next-month stepper walks through Plan v2's Jan–Mar attacks: P-001 caught on day 3, the …9999 email blocked at 27, the $300 skims becoming a $900 pattern, the edited bordereau, and $2,100 at risk.
+- **Simulated:** all the data, the assistant's replies and the Gemini text. The ledger math, gateway bands (lane A's scores) and SHA-256 chain are computed in the page.
+- **Insurer coverage pass:** added the views a delegated-authority team works in:
+  - the premium flow waterfall per month (written → commission → net due → in trust → paid → outstanding)
+  - aged premium owed, split into in trust vs gone
+  - reporting compliance
+  - policy lookup
+  - binding authority terms and premium capacity used
+  - a finding workflow (acknowledge, resolve with a required note)
+  - a Rules & thresholds page for auditors
+  - an audit pack export
+
+## 5 Dec 2026: Agent spec, chat panel, VPS
+
+- **Team discussion:** the agent needs a defined job and context, not a general-purpose chatbot. The product is a small insurer-side dashboard that Maya (Harbor) logs into. The agent lives in a chat on that dashboard and works through one case. It runs on a VPS.
+- **Spec:** [AGENT_SPEC.md](AGENT_SPEC.md), aligned with Plan v2 (PR #7). It contains:
+  - the agent's identity and scope (Harbor's assistant for Coastline MGA's trust account …7701)
+  - the Q1 2026 case walkthrough
+  - the system prompt
+  - context instead of a tool loop, with output as v2 `Proposal` JSON
+  - a `POST /api/chat` endpoint
+  - the VPS setup (8 GB RAM for Gemma; systemd + Caddy + ufw; Ollama on 127.0.0.1 only)
+  - a build brief for lane C's coding agent
+- **Rule:** Approve is a button, never a chat message.
+- **Open:**
+  - ~~claim or premium?~~ **Decided: premium review.** Claims are out of scope.
+  - the chat panel and the VPS aren't in lane C yet
+
+## 5 Dec 2026: Plain-English 8-step story checked
+
+- **The team's 8-step story:** shared box (Archil) → fingerprints in MongoDB → locked glass room (Archil sandbox) → detective with a notebook (fixed rules plus memory) → helper (Gemini) → rule-checker (gateway) → diary (hash-chained log) → dashboard.
+- **New facts from the team's tests:**
+  - in the Archil sandbox, writes to the evidence disk failed
+  - outbound traffic to other sites was blocked, except to Gemini
+- **Check:** see [STORY_CHECK.md](STORY_CHECK.md). The top three fixes:
+  - name the AI that suggests actions and gets fooled
+  - "day 3" needs a daily feed, not monthly papers
+  - "nobody can secretly edit" → tamper-evident, and keep the latest fingerprint outside MongoDB
+
 ## 5 Dec 2026: Safety research added to the repo
 
 - Added [research/safety/](../research/safety/): the agent-safety evidence report, the insured-side premium report (background only), and the raw notes behind both.
