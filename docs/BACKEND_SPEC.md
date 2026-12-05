@@ -208,7 +208,7 @@ This is the same app as PR #6, with additions. Every response is JSON. A key is 
 | `POST /api/kill/on` and `/off` | Kill switch |
 | `POST /api/chat` `{"message"}` | Returns `{"message", "proposals": [...], "decisions": [...]}`. Every proposal goes through the gateway. Chat text can **never** approve anything |
 | `POST /api/verify-chain` | `{"ok", "checked", "broken_seq"?}` |
-| `POST /api/verify-evidence` | Re-reads every file, compares fingerprints and re-checks bank signatures. Raises `EVIDENCE_TAMPERED:<path>` (red) for each changed file |
+| `POST /api/verify-evidence` | Re-reads every file, compares fingerprints and re-checks bank signatures. Returns `{files, changed[], bad_signature[], missing[], archil}`; `missing` lists files that could not be read. Raises `EVIDENCE_TAMPERED:<path>` (red) for each changed file |
 | `POST /api/tamper` | Demo: Coastline edits January's bordereau after submitting it (removes P-001) |
 | `POST /api/reset` | New `program_id`. Nothing is deleted |
 | `GET /api/settings/llm-key` | `public_view` only |

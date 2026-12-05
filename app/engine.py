@@ -274,11 +274,12 @@ def set_kill(on: bool):
 def verify_evidence() -> dict:
     """Re-read every file from Archil: fingerprints must match the log, bank feeds must still verify."""
     pid = store.get_state()["program_id"]
-    changed, bad_sig = [], []
+    changed, bad_sig, missing = [], [], []
     files = list(store.ro.evidence_files.find({"program_id": pid}))
     for f in files:
         data = evidence.read(pid, f["key"])
         if data is None:
+            missing.append(f["key"])
             continue
         if evidence.sha256(data) != f["sha256"]:
             changed.append(f["key"])
@@ -287,10 +288,11 @@ def verify_evidence() -> dict:
             if not signing.verify(data, sig.decode(errors="replace"), signing.bank_key()):
                 bad_sig.append(f["key"])
     store.append_event(pid, "evidence.verify", "inspector",
-                       {"files": len(files), "changed": changed, "bad_signature": bad_sig})
+                       {"files": len(files), "changed": changed, "bad_signature": bad_sig, "missing": missing})
     for rel in changed:
         raise_finding(pid, tamper_finding(rel))
-    return {"files": len(files), "changed": changed, "bad_signature": bad_sig, "archil": evidence.mode() != "local"}
+    return {"files": len(files), "changed": changed, "bad_signature": bad_sig, "missing": missing,
+            "archil": evidence.mode() != "local"}
 
 
 def tamper_demo() -> bool:

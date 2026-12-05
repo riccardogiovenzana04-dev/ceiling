@@ -85,7 +85,7 @@ There's also a **Tamper** button: it plays the MGA quietly editing a file after 
     .venv/bin/uvicorn app.main:app --port 8000
     .venv/bin/pytest -q                                      # tests; add RUN_ATLAS_TESTS=1 for the Atlas run
 
-Open http://localhost:8000 and click through January, February and March.
+Open http://localhost:8000 and click **Inspect January**, then February and March. The demo walk-through, with the exact words, is in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md). The earlier design prototype is at /prototype.
 
 - `INSPECT_MODE`: `sandbox` (Archil sandbox), `disk` (Archil disk) or `local`. The page shows where the inspector actually ran.
 - `GEMINI_API_KEY`: without it, the agent uses saved proposals and says "model offline".
