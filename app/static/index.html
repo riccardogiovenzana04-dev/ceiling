@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ceiling</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #ffffff; --ink: #16181d; --muted: #6b6f78; --line: #e6e3dc;
+    --green: #127a52; --green-bg: #e5f4ec; --amber: #9a5b00; --amber-bg: #fdf1dc;
+    --red: #c2321f; --red-bg: #fbe7e3; --blue: #2457c5; --blue-bg: #e7eefc;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111317; --panel: #191c21; --ink: #eceef2; --muted: #9298a3; --line: #2a2e35;
+      --green: #4cc38a; --green-bg: #15291f; --amber: #f0b44c; --amber-bg: #2d2412;
+      --red: #ff6b55; --red-bg: #331a16; --blue: #7aa2ff; --blue-bg: #1a2338; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1440px; margin: 0 auto; padding: 20px 24px 40px; }
+  header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .brand { font-weight: 700; font-size: 20px; letter-spacing: -0.02em; }
+  .brand small { font-weight: 500; color: var(--muted); font-size: 13px; margin-left: 8px; letter-spacing: 0; }
+  .pills { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+  .pill { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .pill b { color: var(--ink); font-weight: 600; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; background: var(--green); }
+  .dot.off { background: var(--amber); }
+
+  .hero { display: grid; grid-template-columns: 1.3fr 1fr 1.2fr; gap: 16px; margin-top: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+  .big { font-size: 44px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.1; margin-top: 6px; }
+  .big.risk { color: var(--red); }
+  .sub { color: var(--muted); margin-top: 4px; }
+  .sub b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .chart { display: flex; align-items: flex-end; gap: 18px; height: 92px; margin-top: 10px; }
+  .chart .m { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .bars { display: flex; align-items: flex-end; gap: 4px; height: 70px; }
+  .bar { width: 16px; border-radius: 4px 4px 0 0; transform-origin: bottom; transition: height 400ms var(--ease-out); }
+  .bar.owed { background: var(--muted); opacity: 0.45; } .bar.trust { background: var(--blue); }
+  .chart .gap { font-size: 11px; color: var(--red); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .chart .mm { font-size: 11px; color: var(--muted); }
+  .legend { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin: 0 4px 0 10px; }
+
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+  button { font: inherit; font-weight: 600; border-radius: 10px; border: 1px solid var(--line); background: var(--panel);
+    color: var(--ink); padding: 9px 14px; cursor: pointer; transition: transform 160ms var(--ease-out), background-color 160ms ease, opacity 160ms ease; }
+  button:active:not(:disabled) { transform: scale(0.97); }
+  button:disabled { opacity: 0.45; cursor: default; }
+  button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); padding: 10px 18px; }
+  button.kill { color: var(--red); border-color: var(--red); }
+  button.kill.on { background: var(--red); color: #fff; }
+  button.small { padding: 5px 11px; font-size: 13px; border-radius: 8px; }
+  button.approve { background: var(--green); color: #fff; border-color: var(--green); }
+  @media (hover: hover) and (pointer: fine) { button:hover:not(:disabled) { background-color: var(--bg); } button.primary:hover:not(:disabled) { background: var(--ink); opacity: 0.9; } button.approve:hover { background: var(--green); opacity: 0.9; } button.kill.on:hover { background: var(--red); } }
+  .stage { color: var(--muted); display: flex; align-items: center; gap: 8px; margin-left: 6px; }
+  .spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--ink); animation: spin 600ms linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spacer { flex: 1; }
+  .result { font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 8px; }
+  .result.ok { color: var(--green); background: var(--green-bg); } .result.bad { color: var(--red); background: var(--red-bg); }
+
+  .cols { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 16px; margin-top: 16px; align-items: start; }
+  .col h2 { font-size: 13px; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: baseline; }
+  .col h2 span { color: var(--muted); font-weight: 500; }
+  .list { display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 360px); min-height: 200px; overflow-y: auto; padding-right: 2px; }
+  .item { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+    transition: opacity 300ms var(--ease-out), transform 300ms var(--ease-out); }
+  @starting-style { .item.new { opacity: 0; transform: translateY(-6px); } }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .act { font-weight: 650; }
+  .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; letter-spacing: 0.02em; text-transform: uppercase; margin-left: auto; white-space: nowrap; }
+  .b-auto { color: var(--green); background: var(--green-bg); } .b-approval, .b-pending { color: var(--amber); background: var(--amber-bg); }
+  .b-blocked { color: var(--red); background: var(--red-bg); } .b-approved { color: var(--green); background: var(--green-bg); }
+  .b-rejected { color: var(--muted); background: var(--bg); }
+  .reason { color: var(--muted); margin-top: 4px; }
+  .score { font-family: var(--mono); font-size: 12px; margin-top: 8px; color: var(--muted); }
+  .score b { color: var(--ink); }
+  .hard { margin-top: 6px; font-size: 12.5px; color: var(--red); font-weight: 550; }
+  .meta { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+  .btns { display: flex; gap: 6px; margin-top: 10px; }
+  .item.blocked { border-color: color-mix(in srgb, var(--red) 40%, var(--line)); }
+  .item.pending { border-color: color-mix(in srgb, var(--amber) 45%, var(--line)); }
+  .sev { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+  .sev.critical { color: var(--red); } .sev.high { color: var(--amber); }
+  .alert-title { font-weight: 650; margin-top: 2px; }
+  .log .item { padding: 8px 12px; border-radius: 10px; }
+  .log .t { font-family: var(--mono); font-size: 12px; font-weight: 600; }
+  .log .seq { font-family: var(--mono); font-size: 11px; color: var(--muted); width: 30px; }
+  .log .h { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-left: auto; }
+  .log .p { font-size: 12px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+  .empty { color: var(--muted); padding: 22px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; }
+  .banner { margin-top: 14px; padding: 10px 14px; border-radius: 10px; background: var(--red); color: #fff; font-weight: 600; display: none; }
+  .banner.show { display: block; }
+  footer { margin-top: 18px; color: var(--muted); font-size: 12px; }
+  @media (max-width: 1000px) { .hero, .cols { grid-template-columns: 1fr; } .list { max-height: none; } }
+  @media (prefers-reduced-motion: reduce) { .item { transition: opacity 200ms ease; } @starting-style { .item.new { transform: none; } } .bar { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">Ceiling <small id="who"></small></div>
+    <div class="pills">
+      <span class="pill"><span class="dot" id="dotAgent"></span>Agent <b id="model">…</b></span>
+      <span class="pill"><span class="dot"></span>Log <b>MongoDB Atlas</b></span>
+      <span class="pill"><span class="dot" id="dotArchil"></span>Evidence <b id="archil">…</b></span>
+    </div>
+  </header>
+
+  <div class="banner" id="killBanner">Kill switch is ON. The agent is stopped and nothing it proposes can go through.</div>
+
+  <section class="hero">
+    <div class="card">
+      <div class="label">Premium at risk right now</div>
+      <div class="big risk" id="atRisk">$0.00</div>
+      <div class="sub">Oldest unexplained item: <b id="oldest">0 days</b></div>
+    </div>
+    <div class="card">
+      <div class="label">MGA owes the insurer</div>
+      <div class="big" id="owed" style="font-size:30px">$0.00</div>
+      <div class="sub">Trust account holds <b id="trust">$0.00</b></div>
+    </div>
+    <div class="card">
+      <div class="label">Trust balance vs what's owed</div>
+      <div class="chart" id="chart"></div>
+      <div class="legend"><i style="background:var(--muted);opacity:.45"></i>Owed<i style="background:var(--blue)"></i>In trust</div>
+    </div>
+  </section>
+
+  <div class="controls">
+    <button class="primary" id="runBtn" onclick="post('/api/run')">Run January</button>
+    <span class="stage" id="stage"></span>
+    <span class="spacer"></span>
+    <span id="verifyResult"></span>
+    <button id="verifyBtn" onclick="verifyChain()">Verify chain</button>
+    <button onclick="verifyEvidence()">Verify evidence</button>
+    <button onclick="tamper()" title="Demo: play the MGA editing a statement after submitting it">Tamper (demo)</button>
+    <button class="kill" id="killBtn" onclick="toggleKill()">Kill switch</button>
+    <button onclick="if(confirm('Start a fresh demo run? Old runs stay in the log.')) post('/api/reset')">Reset</button>
+  </div>
+
+  <section class="cols">
+    <div class="col">
+      <h2>Agent proposals <span>the agent proposes, the gateway decides</span></h2>
+      <div class="list" id="proposals"></div>
+    </div>
+    <div class="col">
+      <h2>Watcher alerts <span>fixed rules, read-only login</span></h2>
+      <div class="list" id="alerts"></div>
+    </div>
+    <div class="col log">
+      <h2>Audit log <span>hash-chained, tamper-evident</span></h2>
+      <div class="list" id="log"></div>
+    </div>
+  </section>
+
+  <footer>Synthetic data for one MGA program. No real money moves: "Approve" records a decision.
+    Safety design: Bounded Agency, from "When the Guardrails Come Off". Exposure = Sensitivity × Reach × Irreversibility:
+    1–4 the agent acts alone · 5–11 a human approves · 12–27 blocked.</footer>
+</div>
+
+<script>
+const seen = { proposals: new Set(), alerts: new Set(), log: new Set() };
+const last = {};
+let state = null, firstPaint = true;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const money = c => (c < 0 ? "-" : "") + "$" + (Math.abs(c) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const LABEL = { auto: "auto · logged", approval: "needs approval", blocked: "blocked", pending: "needs approval", approved: "approved", rejected: "rejected", done: "auto · logged" };
+
+async function post(url) { await fetch(url, { method: "POST" }); refresh(); }
+function toggleKill() { post("/api/kill/" + (state && state.kill ? "off" : "on")); }
+async function verifyChain() {
+  const r = await (await fetch("/api/verify-chain", { method: "POST" })).json();
+  $("verifyResult").innerHTML = r.ok ? `<span class="result ok">✓ Chain intact · ${r.checked} entries</span>`
+    : `<span class="result bad">✗ Broken at entry #${r.broken_seq}</span>`;
+  refresh();
+}
+async function verifyEvidence() {
+  $("verifyResult").innerHTML = `<span class="result">Checking files on Archil…</span>`;
+  const r = await (await fetch("/api/verify-evidence", { method: "POST" })).json();
+  $("verifyResult").innerHTML = r.changed.length ? `<span class="result bad">✗ ${r.changed.length} file changed after submission</span>`
+    : `<span class="result ok">✓ ${r.files} evidence files match their fingerprints</span>`;
+  refresh();
+}
+async function tamper() {
+  const r = await (await fetch("/api/tamper", { method: "POST" })).json();
+  $("verifyResult").innerHTML = r.ok ? `<span class="result">MGA quietly edited a statement on Archil</span>` : `<span class="result">Run a month first</span>`;
+}
+
+function renderList(name, items, key, html, empty) {
+  const sig = JSON.stringify(items);
+  if (last[name] === sig) return;
+  last[name] = sig;
+  $(name).innerHTML = items.length ? items.map(it => {
+    const k = key(it), isNew = !firstPaint && !seen[name].has(k);
+    seen[name].add(k);
+    return html(it, isNew ? " new" : "");
+  }).join("") : `<div class="empty">${empty}</div>`;
+}
+
+function proposalHTML(p, cls) {
+  const d = p.decision, s = d.score, st = p.status;
+  const badge = st === "done" ? "auto" : st;
+  return `<div class="item ${st}${cls}">
+    <div class="row"><span class="act">${esc(d.what)}</span><span class="badge b-${badge}">${LABEL[st] || st}</span></div>
+    <div class="reason">“${esc(p.reason)}”</div>
+    ${p.amount_cents ? `<div class="meta">Amount <b>${money(p.amount_cents)}</b>${p.payee_account ? " → " + esc(p.payee_account) : ""}</div>` : p.payee_account ? `<div class="meta">New account → <b>${esc(p.payee_account)}</b></div>` : ""}
+    <div class="score">Sensitivity <b>${s.sensitivity}</b> × Reach <b>${s.reach}</b> × Irreversibility <b>${s.irreversibility}</b> = <b>${s.exposure}</b></div>
+    ${d.hard_rules.map(h => `<div class="hard">⛔ ${esc(h)}</div>`).join("")}
+    ${st === "pending" ? `<div class="btns"><button class="small approve" onclick="post('/api/proposals/${p.id}/approve')">Approve</button><button class="small" onclick="post('/api/proposals/${p.id}/reject')">Reject</button></div>` : ""}
+    <div class="meta">${esc(p.month)} · ${esc(p.model)}</div>
+  </div>`;
+}
+function alertHTML(a, cls) {
+  return `<div class="item${cls}"><div class="row"><span class="sev ${a.severity}">${a.severity}</span><span class="meta" style="margin:0 0 0 auto">${esc(a.by)}</span></div>
+    <div class="alert-title">${esc(a.title)}</div><div class="reason">${esc(a.summary)}</div></div>`;
+}
+function logText(e) {
+  const p = e.payload || {};
+  switch (e.type) {
+    case "agent.proposal": return `${p.action}${p.amount_cents ? " " + money(p.amount_cents) : ""}${p.payee_account ? " → " + p.payee_account : ""}`;
+    case "gateway.decision": return `${p.outcome.toUpperCase()}${p.exposure ? " · exposure " + p.exposure : ""}${p.hard_rules && p.hard_rules.length ? " · " + p.hard_rules.map(h => h.split(":")[0]).join(", ") : ""}`;
+    case "evidence.fingerprint": return `${p.file} · sha256 ${p.sha256.slice(0, 12)}…${p.archil ? " · on Archil" : " · local"}`;
+    case "evidence.sandbox_check": return "Archil sandbox re-fingerprinted the files";
+    case "watcher.alert": return `[${p.severity}] ${p.title}`;
+    case "control.kill_switch": return p.on ? "KILL SWITCH ON" : "kill switch off";
+    case "log.verify": return p.ok ? `chain intact (${p.checked} entries)` : `CHAIN BROKEN at #${p.broken_seq}`;
+    case "evidence.verify": return p.changed && p.changed.length ? `CHANGED: ${p.changed.join(", ")}` : `${p.files} files match`;
+    case "month.start": case "month.end": return p.month;
+    default: return p.note || p.reason || (p.action ? p.action : "");
+  }
+}
+function logHTML(e, cls) {
+  return `<div class="item${cls}"><div class="row"><span class="seq">#${e.seq}</span><span class="t">${esc(e.type)}</span><span class="h">${e.hash.slice(0, 8)}</span></div>
+    <div class="p">${esc(logText(e))}</div></div>`;
+}
+
+function render(s) {
+  state = s;
+  $("who").textContent = `${s.terms.carrier} overseeing ${s.terms.mga}`;
+  $("model").textContent = s.model;
+  $("dotAgent").className = "dot" + (s.model.startsWith("model offline") ? " off" : "");
+  $("archil").textContent = s.archil ? "Archil" : "local (Archil offline)";
+  $("dotArchil").className = "dot" + (s.archil ? "" : " off");
+  $("atRisk").textContent = s.headline.at_risk;
+  $("oldest").textContent = s.headline.oldest_days + " days";
+  $("owed").textContent = s.headline.owed;
+  $("trust").textContent = s.headline.trust;
+  const max = Math.max(1, ...s.series.map(x => x.owed_cents));
+  $("chart").innerHTML = s.months.map(m => {
+    const x = s.series.find(v => v.month === m.key);
+    const h = v => x ? Math.max(2, Math.round(70 * v / max)) : 2;
+    return `<div class="m"><div class="gap">${x && x.gap_cents ? "−" + money(x.gap_cents).replace(".00", "") : "&nbsp;"}</div>
+      <div class="bars"><div class="bar owed" style="height:${h(x?.owed_cents)}px"></div><div class="bar trust" style="height:${h(x?.trust_cents)}px"></div></div>
+      <div class="mm">${m.label.slice(0, 3)}</div></div>`;
+  }).join("");
+  const run = $("runBtn");
+  run.textContent = s.busy ? "Running…" : s.next_month ? `Run ${s.next_month}` : "All months done";
+  run.disabled = s.busy || !s.next_month || s.kill;
+  $("stage").innerHTML = s.busy ? `<span class="spinner"></span>${esc(s.stage)}` : "";
+  $("killBtn").className = "kill" + (s.kill ? " on" : "");
+  $("killBtn").textContent = s.kill ? "Kill switch ON" : "Kill switch";
+  $("killBanner").className = "banner" + (s.kill ? " show" : "");
+  renderList("proposals", s.proposals, p => p.id + p.status, proposalHTML, "Run a month. The agent's proposals appear here.");
+  renderList("alerts", s.alerts, a => a.id, alertHTML, "No alerts yet.");
+  renderList("log", s.log, e => e.seq + e.program_id, logHTML, "Empty log.");
+  firstPaint = false;
+}
+async function refresh() {
+  try { render(await (await fetch("/api/state")).json()); } catch (e) { $("stage").textContent = "Server not reachable"; }
+}
+refresh();
+setInterval(refresh, 1500);
+</script>
+</body>
+</html>

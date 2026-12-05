@@ -46,6 +46,21 @@ The model gets fooled. The money doesn't move.
 | Pitch it | [docs/PITCH.md](docs/PITCH.md) |
 | Check the evidence | [research/README.md](research/README.md) |
 
+## Run the demo
+
+    uv venv .venv && uv pip install -r requirements.txt     # once
+    cp .env.example .env                                     # then fill in your keys
+    .venv/bin/uvicorn app.main:app --port 8000
+
+Open http://localhost:8000 and click **Run January**, then February and March.
+
+- **Agent:** Gemma via Ollama if it's downloaded, otherwise Gemini if `GEMINI_API_KEY` is set, otherwise saved proposals labelled "model offline". The gateway and watcher never depend on a model.
+- **Verify chain** recomputes every hash in the MongoDB log with the read-only login.
+- **Tamper (demo)** plays the MGA quietly editing a statement on Archil; **Verify evidence** catches it.
+- **Reset** starts a fresh run. Nothing is deleted: the gateway's database login cannot delete.
+
+Code: `app/gateway.py` (Exposure Limit and hard rules), `app/store.py` (hash-chained log), `app/agent.py`, `app/watcher.py`, `app/evidence.py` (Archil), `app/engine.py`, `app/static/index.html`.
+
 ## Get the open-weight model (Gemma) on your laptop
 
 The model is too big for GitHub (about 3.4 GB), so the repo holds a script that downloads it from **Ollama's official library** and then **checks its fingerprint** against our approved list in [models/approved_models.json](models/approved_models.json). If the weights don't match the approved copy, the script refuses it. That's Bounded Agency's "know your models" and "check the fingerprint" in practice.
