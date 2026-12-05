@@ -7,7 +7,7 @@ import threading
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel
 
 from . import agent, engine, evidence, keyvault, store
@@ -45,9 +45,25 @@ def startup():
     store.set_state(busy=False, stage="Ready")
 
 
+DASHBOARD = Path(__file__).resolve().parent.parent / "prototype" / "index.html"
+
+
 @app.get("/")
 def index():
+    """The dashboard design (prototype/index.html) with live.js added: same file the team edits, live data."""
+    html = DASHBOARD.read_text()
+    html = html.replace("</body>", '<script src="/static/live.js"></script>\n</body>', 1)
+    return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/classic")
+def classic():
     return FileResponse(STATIC / "index.html")
+
+
+@app.get("/static/live.js")
+def live_js():
+    return FileResponse(STATIC / "live.js", media_type="application/javascript", headers={"Cache-Control": "no-store"})
 
 
 def _clean(doc: dict) -> dict:
@@ -118,6 +134,16 @@ def decide(proposal_id: str, verdict: str):
     if verdict not in ("approve", "reject"):
         raise HTTPException(404)
     return engine.approve(proposal_id, verdict == "approve")
+
+
+class StatusIn(BaseModel):
+    status: str
+    note: str = ""
+
+
+@app.post("/api/findings/{finding_id:path}/status")
+def finding_status(finding_id: str, body: StatusIn):
+    return engine.set_finding_status(finding_id, body.status, body.note)
 
 
 @app.post("/api/kill/{on}")

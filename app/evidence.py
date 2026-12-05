@@ -126,13 +126,17 @@ def run_inspector(program_id: str, month: str, terms: dict, verified: list) -> t
     """Returns (result, where, note). where is archil-sandbox, archil-disk or local."""
     m, note = mode(), ""
     if m == "sandbox":
+        # A fresh sandbox per inspection: a long-lived mount doesn't see files uploaded after it started
+        # (found in the live run: February's files were invisible). Starting one takes about a second.
+        stop_sandbox(program_id)
         try:
             r = _sandbox(program_id).exec(_command("/mnt/evidence", month, terms, verified), timeout_seconds=120)
             return json.loads(r.stdout), "archil-sandbox", ""
         except Exception as e:
             note = f"sandbox unavailable ({type(e).__name__}); "
-            stop_sandbox(program_id)
             m = "disk"
+        finally:
+            stop_sandbox(program_id)
     if m == "disk":
         try:
             r = _get_disk().exec(_command(f"/mnt/archil/programs/{program_id}", month, terms, verified),
