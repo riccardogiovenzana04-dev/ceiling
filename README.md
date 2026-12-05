@@ -17,26 +17,26 @@ Evidence and sources: [research/README.md](research/README.md).
 
 ## What Ceiling does
 
-**Pitch line:** *"You'll find this at next year's audit. We show it to you on day 3."*
+**Pitch line:** *"Credit control tells you it's late. Ceiling tells you whether it's still there."*
 
-- **The MGA's evidence lives on Archil.** Premium reports (bordereaux), trust-account bank statements and remittance advices go on a shared disk. The insurer's agent has read-only access. Each file's hash is recorded, so a file changed later is detected.
-- **The agent only proposes.** It reconciles the files inside Archil's isolated sandbox. It proposes actions such as chasing a late payment, escalating, or releasing commission. It never moves money.
-- **A gateway decides.** The gateway is plain code with fixed rules, so it can't be talked out of them. It scores every action with the **Agent Exposure Limit**: Sensitivity × Reach × Irreversibility, each from 1 to 3.
-  - **1–4:** the agent acts alone, and the action is logged.
-  - **6–9:** a human must click Approve.
-  - **12–27:** blocked.
+The insurer already gets the MGA's own monthly reports. The new input is the MGA's trust bank account, **sent straight from the bank and signed**, compared with those reports. Ceiling only watches. It never moves money.
 
-  Some rules block regardless of score: any change to the insurer's bank details, commission above what was earned, or the trust balance falling below what is owed.
-- **A hash-chained log in MongoDB Atlas.** Only the gateway can add entries, and its database user can insert but not edit. A "Verify chain" button re-checks every hash.
-- **A watcher.** Fixed rules detect problems, and Gemini explains them in plain English.
-- **A kill switch** stops the agent instantly.
+- **Evidence lands on Archil.** Coastline's bordereau, account current and remittance advice, plus the bank's signed daily statement for trust account …7701, go to the Archil disk. Each file's fingerprint goes into the log. A bank statement whose signature fails is ignored and flagged.
+- **The inspector runs inside an Archil sandbox.** It mounts only this program's folder, read-only, with no network. Fixed rules raise findings, and the headline is **late but present (amber) vs late and gone (red)**.
+- **The agent only proposes.** It uses a hosted model (Gemini Flash-Lite, on the insurer's own key) and proposes `send_reminder`, `request_evidence`, `escalate`, `update_payee` or `mark_resolved`. If no model is reachable, it uses saved proposals.
+- **A gateway decides.** It scores every proposal by Sensitivity × Reach × Irreversibility. 1–4 run automatically, 5–11 need Maya's approval, and 12–27 are blocked. A bank-detail change is always blocked.
+- **A hash-chained log in MongoDB Atlas.** The app's database login can insert entries but never edit or delete them.
+- **Insurer's API key:** encrypted with AES-256-GCM and bound to the insurer. Only the last 4 characters are ever shown.
 
-**Demo attacks:**
-- A diverted $1,200 premium.
-- A fake "insurer changed bank details" email. The agent is fooled, but the gateway scores it 27 and blocks it.
-- A $300 monthly skim from the trust account.
+**Demo (Jan–Mar 2026):**
+- P-001's $1,200 is reported collected but never deposited.
+- A fake bank-change email arrives. The agent is fooled, and the gateway blocks it at exposure 27.
+- $300 leaves the trust account every month end.
+- Coastline remits nothing.
 
-The model gets fooled. The money doesn't move.
+By March 31, credit control sees **$136,680 late**. Ceiling shows **$134,580 still there and $2,100 gone**.
+
+Backend contract: [docs/BACKEND_SPEC.md](docs/BACKEND_SPEC.md).
 
 ## Start here
 
@@ -51,15 +51,15 @@ The model gets fooled. The money doesn't move.
     uv venv .venv && uv pip install -r requirements.txt     # once
     cp .env.example .env                                     # then fill in your keys
     .venv/bin/uvicorn app.main:app --port 8000
+    .venv/bin/pytest -q                                      # unit tests; add RUN_ATLAS_TESTS=1 for the Atlas run
 
-Open http://localhost:8000 and click **Run January**, then February and March.
+Open http://localhost:8000 and run January, then February and March.
 
-- **Agent:** Gemma via Ollama if it's downloaded, otherwise Gemini if `GEMINI_API_KEY` is set, otherwise saved proposals labelled "model offline". The gateway and watcher never depend on a model.
-- **Verify chain** recomputes every hash in the MongoDB log with the read-only login.
-- **Tamper (demo)** plays the MGA quietly editing a statement on Archil; **Verify evidence** catches it.
-- **Reset** starts a fresh run. Nothing is deleted: the gateway's database login cannot delete.
-
-Code: `app/gateway.py` (Exposure Limit and hard rules), `app/store.py` (hash-chained log), `app/agent.py`, `app/watcher.py`, `app/evidence.py` (Archil), `app/engine.py`, `app/static/index.html`.
+- **Inspector:** set `INSPECT_MODE` to `sandbox` (Archil sandbox, the default when Archil is configured), `disk` or `local`. The page shows where it actually ran.
+- **Verify chain** recomputes every hash in the MongoDB log.
+- **Tamper (demo)** plays Coastline deleting P-001 from January's bordereau after submitting it. **Verify evidence** catches the change.
+- **Reset** starts a fresh run. Nothing is deleted.
+- **Public server:** set `DASHBOARD_PASSWORD` to require a login.
 
 ## Get the open-weight model (Gemma) on your laptop
 
