@@ -151,5 +151,5 @@ work on a branch and open a small PR.
 
 ## Open questions for the team
 
-- **Premium, not claims.** The discussion said "process an insurance claim", but the fixed direction is premium oversight. The case above is a premium review. Claims would need different findings, actions and data.
+- ~~Premium or claims?~~ **Decided 5 Dec: premium review.** The case stays as written above. Claims are out of scope.
 - **Chat panel and VPS.** Neither is in lane C yet. Its owner should confirm, or cut the chat if time is short.
