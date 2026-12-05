@@ -4,6 +4,14 @@ A running record of how the idea and design changed. Newest entries at the top. 
 
 ---
 
+## 5 Dec 2026: Backend v2 merged (#10)
+
+- **Camera version.** No action moves money. The signed bank feed is compared with Coastline's reports. The inspector runs in an Archil sandbox (read-only, no network, only this program's folder; tested live).
+- **Story reconciled with the dashboard prototype (#9).** January is paid Mar 12, 10 days late and short by P-001. At Mar 31: $1,020 late and gone, $68,340 late but present, $2,100 missing from trust.
+- **Model:** hosted Gemini Flash-Lite instead of local Gemma, to avoid a large VPS. The insurer's key is stored encrypted (AES-256-GCM, write-only).
+- **Tests:** written by a separate model from `docs/BACKEND_SPEC.md` only. 95 unit + 9 Atlas integration tests pass. The first run caught 2 real bugs.
+- **Next:** wire `prototype/index.html` to `/api/state` (see `docs/UI_WIRING.md`), anchor month roots on Archil, deploy to a VPS.
+
 ## 5 Dec 2026: Insurer dashboard prototype
 
 - **Built [prototype/index.html](../prototype/index.html):** what Harbor's analyst Maya sees. It's a single self-contained file with no server, keys or network, so it works for the demo video even if the backend or wifi fails.
