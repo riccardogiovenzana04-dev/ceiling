@@ -19,6 +19,15 @@ A running record of how the idea and design changed. Newest entries at the top. 
   - connections page
 - **The story:** a Next-month stepper walks through Plan v2's Jan–Mar attacks: P-001 caught on day 3, the …9999 email blocked at 27, the $300 skims becoming a $900 pattern, the edited bordereau, and $2,100 at risk.
 - **Simulated:** all the data, the assistant's replies and the Gemini text. The ledger math, gateway bands (lane A's scores) and SHA-256 chain are computed in the page.
+- **Insurer coverage pass:** added the views a delegated-authority team works in:
+  - the premium flow waterfall per month (written → commission → net due → in trust → paid → outstanding)
+  - aged premium owed, split into in trust vs gone
+  - reporting compliance
+  - policy lookup
+  - binding authority terms and premium capacity used
+  - a finding workflow (acknowledge, resolve with a required note)
+  - a Rules & thresholds page for auditors
+  - an audit pack export
 
 ## 5 Dec 2026: Plain-English 8-step story checked
 
