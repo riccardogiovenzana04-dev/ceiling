@@ -15,6 +15,7 @@
 | Reset | `POST /api/reset` | |
 | Connections → model key | `PUT /api/settings/llm-key {api_key}`, `GET /api/settings/llm-key` | Returns `{set, last4, fingerprint}` only |
 | Policies search | `GET /api/policies?q=P-001` | |
+| Security (sidebar item after Connections) | Opens `/security`, which renders `GET /api/security` | Each control: `status` (`ok`/`warn`/`fail`), `control`, `detail`, `proves`, `law`. See BACKEND_SPEC §9 |
 
 ## Prototype constants → `/api/state` fields
 
@@ -29,7 +30,7 @@
 | `MFLOW` (premium flow) | `flow[]`: `month`, `policies`, `gross_cents`, `commission_cents`, `net_cents`, `due_date`, `deposited_count`, `deposited_cents`, `paid_cents`, `outstanding_cents`, `traced_gone_cents` |
 | `S.log` | `log[]` (newest first, 120 events): `seq`, `type`, `actor`, `payload`, `prev_hash`, `hash`, `at` |
 | Evidence list | `evidence[]`: `path`, `source`, `sha256`, `bank_signature_ok`, `archil`, `month` |
-| Model chip | `model` (such as `gemini:gemini-2.5-flash-lite`, or `model offline (...)`), `agent_message` |
+| Model chip | `model` (such as `gemini:gemini-3.5-flash-lite`, or `model offline (...)`), `agent_message` |
 | `OTHERS` (Bayline, Ridgeway) | Not in the backend. Keep them as static rows labelled "illustrative" |
 
 ## Where the prototype and the backend differ (backend wins unless the team decides otherwise)
