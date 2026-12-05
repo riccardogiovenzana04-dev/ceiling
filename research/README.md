@@ -13,6 +13,7 @@ Research done on 2026-12-05 during the hackathon. **Start here.** This page is t
 | [`insurance/`](insurance/) | Six reports on whether there is a real, evidenced problem in how premiums move. The angles are security/fraud, time, cost, data/reconciliation, structure/regulation, and existing solutions. |
 | [`go-to-market/`](go-to-market/) | Six reports on how a tool would fit today's insurance workflows: who uses it, who buys it, how it gets in, and a skeptic's case against it. |
 | [`sponsors/`](sponsors/) | Use cases for sponsor platforms: MongoDB, Coder, Archil. |
+| [`implementation/`](implementation/) | **How to build it.** Start with [BUILD_PLAN.md](implementation/BUILD_PLAN.md). |
 | [`prompts/`](prompts/) | The exact prompt each agent received, so the research can be repeated. |
 
 ---
