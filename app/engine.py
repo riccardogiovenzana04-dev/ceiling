@@ -249,6 +249,22 @@ def chat(message: str) -> dict:
             "decisions": [{"proposal_id": m["id"], **m["decision"]} for m in made]}
 
 
+def set_finding_status(finding_id: str, status: str, note: str = "") -> dict:
+    """Maya's case workflow. Resolving needs a note. Only Maya (a button) can do this; the agent can only propose."""
+    if status not in ("acknowledged", "resolved", "open"):
+        return {"ok": False, "reason": "unknown status"}
+    if status == "resolved" and not note.strip():
+        return {"ok": False, "reason": "a resolution note is required"}
+    pid = store.get_state()["program_id"]
+    r = store.db.alerts.update_one({"program_id": pid, "finding_id": finding_id},
+                                   {"$set": {"status": status, "note": note[:500], "updated_at": store.now_iso()}})
+    if not r.matched_count:
+        return {"ok": False, "reason": "unknown finding"}
+    store.append_event(pid, "finding.status", "maya", {"finding_id": finding_id, "status": status,
+                                                       **({"note": note[:500]} if note else {})})
+    return {"ok": True}
+
+
 def set_kill(on: bool):
     st = store.get_state()
     store.set_state(kill=on)
