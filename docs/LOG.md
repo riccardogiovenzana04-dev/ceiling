@@ -4,6 +4,17 @@ A running record of how the idea and design changed. Newest entries at the top. 
 
 ---
 
+## 5 Dec 2026: Plain-English 8-step story checked
+
+- **The team's 8-step story:** shared box (Archil) → fingerprints in MongoDB → locked glass room (Archil sandbox) → detective with a notebook (fixed rules plus memory) → helper (Gemini) → rule-checker (gateway) → diary (hash-chained log) → dashboard.
+- **New facts from the team's tests:**
+  - in the Archil sandbox, writes to the evidence disk failed
+  - outbound traffic to other sites was blocked, except to Gemini
+- **Check:** see [STORY_CHECK.md](STORY_CHECK.md). The top three fixes:
+  - name the AI that suggests actions and gets fooled
+  - "day 3" needs a daily feed, not monthly papers
+  - "nobody can secretly edit" → tamper-evident, and keep the latest fingerprint outside MongoDB
+
 ## 5 Dec 2026: Safety research added to the repo
 
 - Added [research/safety/](../research/safety/): the agent-safety evidence report, the insured-side premium report (background only), and the raw notes behind both.
