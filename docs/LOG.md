@@ -12,6 +12,7 @@ A running record of how the idea and design changed. Newest entries at the top. 
   - **NY's MGA rule, 11 NYCRR Part 33:** accounts at least monthly, an on-site review at least twice a year. The NAIC model adds that the MGA's acts are the insurer's acts.
   - **Part 500:** 500.6 audit trail, 500.7 access, 500.11 vendors (Ceiling is Harbor's vendor), 500.12 MFA, 500.15 encryption, 500.17 72-hour notice.
   - **Reg 152:** keep records 6 years, which is longer than Part 500's 5.
+  - **Vendor rules:** Part 500.11 lists four contract terms (MFA, encryption, incident notice, security warranties). An incident at a vendor starts the insurer's 72-hour clock, so Ceiling commits to 24 hours. Complying with Part 500 also counts as complying with NY's SHIELD Act. The NAIC AI bulletin has 30 adopters, and its audit-rights clause is why insurers ask vendors for SOC 2.
 - **Gaps we own:**
   - the bank feed is simulated
   - an Atlas admin can rewrite the log until month roots are anchored
