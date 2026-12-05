@@ -46,6 +46,19 @@ The model gets fooled. The money doesn't move.
 | Pitch it | [docs/PITCH.md](docs/PITCH.md) |
 | Check the evidence | [research/README.md](research/README.md) |
 
+## Get the open-weight model (Gemma) on your laptop
+
+The model is too big for GitHub (about 3.4 GB), so the repo holds a script that downloads it from **Ollama's official library** and then **checks its fingerprint** against our approved list in [models/approved_models.json](models/approved_models.json). If the weights don't match the approved copy, the script refuses it. That's Bounded Agency's "know your models" and "check the fingerprint" in practice.
+
+1. Install Ollama from the official site: Mac `brew install ollama` or [ollama.com/download](https://ollama.com/download) (Mac, Windows, Linux). Open it once so it's running.
+2. From the repo folder, run:
+
+       ./scripts/setup_model.sh
+
+3. You should see `✓ gemma3:4b fingerprint matches the approved copy`. Use good wifi: it's about 3.4 GB.
+
+Windows without bash: run `ollama pull gemma3:4b` instead and ask a teammate to check the fingerprint.
+
 ## Credit
 
 Based on **Bounded Agency**, from Riccardo Aleinikov Giovenzana's cybersecurity risk management paper *"When the Guardrails Come Off"*: *the rules inside a model protect only the copies its maker controls.*
