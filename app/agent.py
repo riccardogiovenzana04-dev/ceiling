@@ -149,7 +149,8 @@ def explain(text: str, api_key=None) -> tuple[str, str]:
         return text, "rules"
     try:
         from google import genai
-        r = genai.Client(api_key=key).models.generate_content(
+        client = genai.Client(api_key=key)  # keep a reference: the library closes an unreferenced client mid-call
+        r = client.models.generate_content(
             model=os.environ.get("GEMINI_MODEL", DEFAULT_MODEL),
             contents="Rewrite this insurance oversight finding in two short plain-English sentences for an "
                      "insurer's finance analyst. Keep every number exactly. Do not add facts.\n\n" + text)
