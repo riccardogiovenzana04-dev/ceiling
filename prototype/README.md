@@ -15,6 +15,21 @@ What Harbor Insurance's analyst (Maya) sees. It's one self-contained file: open 
 7. **Audit log → Simulate an admin edit in Atlas → Verify chain.** It shows ✗ at the exact event: the blocked payee decision was edited to "auto". The hashes are real SHA-256, computed in the page.
 8. **Kill switch:** every new assistant proposal is blocked, and monitoring continues.
 
+## What an insurer's delegated-authority team gets
+
+| Screen | Covers |
+|---|---|
+| **Overview** | Premium at risk, late but present, late and gone, open findings, bank-feed coverage, and every MGA on Harbor's paper with written premium, required vs actual trust, and shortfall |
+| **Coastline → Monitoring** | Trust vs required chart, shortfall chart, findings, evidence on Archil with fingerprints |
+| **Coastline → Premium flow** | Month by month: gross written → commission → net due → in trust → paid → outstanding. Aged premium owed to Harbor, each bucket split into *in trust* vs *gone*. Reporting compliance for each document. |
+| **Coastline → Policies** | Search any policy (try P-001): collected, in trust, paid to Harbor, status |
+| **Coastline → Binding authority** | Agreement terms, premium capacity used against the cap, oversight calendar (last and next audit) |
+| **Finding drawer** | Proof rows, AI summary (unverified), the gateway's decision on each proposal, and the case workflow: acknowledge, then resolve with a required note (logged) |
+| **Approvals** | Every proposal with S×R×I, the gateway's outcome and rules, Approve / Reject |
+| **Audit log** | Hash chain, Verify, simulated admin edit, **Export audit pack** (JSON for auditors or regulators) |
+| **Rules & thresholds** | Every detection rule, the gateway's action scores and bands, and the thresholds, in plain terms for audit |
+| **Connections** | Bank feed, Archil, MongoDB, models |
+
 ## What's real and what's mocked
 
 | Real in this file | Mocked |

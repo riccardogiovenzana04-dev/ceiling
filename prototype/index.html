@@ -210,6 +210,27 @@ tr.click{cursor:pointer}
 .composer input:focus{border-color:#9fb3cc;box-shadow:0 0 0 3px var(--accent-2)}
 .chat-foot{padding:0 16px 12px;font-size:11.5px;color:var(--faint)}
 
+table.dense th,table.dense td{padding:10px 10px}
+table.dense th:first-child,table.dense td:first-child{padding-left:16px}
+table.dense .sev{white-space:nowrap}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:0 0 16px}
+.tab{border:0;background:none;padding:9px 12px;font-weight:560;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;transition:color 140ms ease,border-color 140ms ease}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+@media (hover:hover) and (pointer:fine){.tab:not(.active):hover{color:var(--text)}}
+.aging{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.bucket{border:1px solid var(--line-2);border-radius:9px;padding:10px 12px}
+.bucket .k{font-size:12px;color:var(--muted)} .bucket .v{font-size:17px;font-weight:650;margin-top:2px}
+.bucket .split{font-size:11.5px;margin-top:4px;color:var(--faint)}
+.meter{height:6px;border-radius:999px;background:var(--line-2);overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;background:var(--accent);border-radius:999px}
+.kv{display:grid;grid-template-columns:200px minmax(0,1fr);gap:0;font-size:13px}
+.kv div{padding:8px 0;border-bottom:1px solid var(--line-2)}
+.kv div:nth-child(odd){color:var(--muted)}
+.search{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;width:240px;outline:none;transition:border-color 140ms ease,box-shadow 140ms ease}
+.search:focus{border-color:#9fb3cc;box-shadow:0 0 0 3px var(--accent-2)}
+.wf{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wf input{flex:1;min-width:180px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;outline:none}
+.note{background:#f8f9fb;border-radius:8px;padding:8px 10px;font-size:12.5px;margin-top:8px}
 .conn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .conn .card-b div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line-2);font-size:13px}
 .conn .card-b div:last-child{border-bottom:0}
@@ -388,14 +409,20 @@ const P_DEF=[
  {step:3,finding:"F-303",action:"send_reminder",target:"coastline-mga",reason:"February net $68,340 is 2 days overdue. Funds still in trust."},
  {step:3,finding:"F-304",action:"escalate",target:"harbor-da-lead",reason:"P-001 net $1,020 overdue 30 days with no funds ever deposited."}
 ];
+const MFLOW=[
+ {n:67,gross:8040000,comm:1206000,net:6834000,due:"Mar 2",dueIdx:60,dep:7920000,depN:66,remit:{step:3,amt:6732000,date:"Mar 12",ref:"ADV-0312"},gone:102000},
+ {n:67,gross:8040000,comm:1206000,net:6834000,due:"Mar 30",dueIdx:88,dep:8040000,depN:67,remit:null,gone:0},
+ {n:66,gross:7920000,comm:1188000,net:6732000,due:"Apr 30",dueIdx:119,dep:7920000,depN:66,remit:null,gone:0}];
+const FIRST=["H.","A.","M.","J.","R.","S.","L.","D.","K.","T.","E.","C."], LAST=["Lindqvist","Okafor","Brennan","Castillo","Nguyen","Whitfield","Moreau","Haddad","Kowalski","Ferreira","Ashworth","Tanaka","Delgado","Osei","Larsen","Pruitt","Romano","Bishop"];
+policies.forEach((p,i)=>{p.insured=i===0?"H. Lindqvist":FIRST[(i*7)%FIRST.length]+" "+LAST[(i*5+3)%LAST.length];p.form=i%4===3?"HO-5":"HO-3"});
 const OTHERS=[
- {name:"Bayline Specialty",prog:"Commercial auto",acct:"…2218",req:41288000,trust:41523000,color:"#2f6f8f"},
- {name:"Ridgeway Programs",prog:"Contractors GL",acct:"…5530",req:9641000,trust:9641000,color:"#6b5b95"}
+ {name:"Bayline Specialty",prog:"Commercial auto",acct:"…2218",req:41288000,trust:41523000,gwp:118400000,color:"#2f6f8f"},
+ {name:"Ridgeway Programs",prog:"Contractors GL",acct:"…5530",req:9641000,trust:9641000,gwp:31250000,color:"#6b5b95"}
 ];
 
 /* ---------- state ---------- */
 let S;
-function fresh(){return{step:0,view:"overview",busy:false,stage:"",kill:false,proposals:[],log:[],verify:null,tampered:null,anchors:[],chat:[],open:null,seen:new Set()}}
+function fresh(){return{step:0,view:"overview",tab:"monitor",busy:false,stage:"",kill:false,proposals:[],log:[],verify:null,tampered:null,anchors:[],chat:[],open:null,fst:{},fnote:{},q:""}}
 
 function append(type,actor,payload,day){
   const prev=S.log.length?S.log[S.log.length-1].hash:"genesis";
@@ -446,11 +473,13 @@ const ICONS={
  mga:'<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 14V6l6-4 6 4v8"/><path d="M6 14V9h4v5"/></svg>',
  approvals:'<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8.5l3 3 7-7"/></svg>',
  log:'<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2h8v12H4z"/><path d="M6 5h4M6 8h4M6 11h2"/></svg>',
+ rules:'<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2l5 2v4c0 3-2.2 5-5 6-2.8-1-5-3-5-6V4z"/></svg>',
  conn:'<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 10l4-4"/><path d="M7 4.5l1.2-1.2a2.5 2.5 0 013.5 3.5L10.5 8M9 11.5l-1.2 1.2a2.5 2.5 0 01-3.5-3.5L5.5 8"/></svg>'
 };
 const visibleF=()=>F.filter(f=>f.step<=S.step);
-function status(f){ if(S.step>=3&&(f.id==="F-102"||f.id==="F-202"))return"grouped"; return"open"}
-const openF=()=>visibleF().filter(f=>status(f)==="open");
+function status(f){ if(S.fst[f.id])return S.fst[f.id]; if(S.step>=3&&(f.id==="F-102"||f.id==="F-202"))return"grouped"; return"open"}
+const openF=()=>visibleF().filter(f=>["open","acknowledged"].includes(status(f)));
+const STATUS_LABEL={grouped:"Grouped into the month-end pattern",acknowledged:"Acknowledged by Maya",resolved:"Resolved by Maya"};
 const pending=()=>S.proposals.filter(p=>p.status==="open");
 const cur=()=>S.step?series[ASOF[S.step]-1]:null;
 
@@ -460,7 +489,7 @@ function renderSide(){
   $("side").innerHTML=
     nav("overview","overview","Overview")+
     `<h6>MGAs</h6>`+nav("coastline","mga","Coastline MGA",reds||amb,reds?"red":"amber")+
-    `<h6>Work</h6>`+nav("approvals","approvals","Approvals",pending().length,pending().length?"amber":"")+nav("log","log","Audit log")+nav("conn","conn","Connections")+
+    `<h6>Work</h6>`+nav("approvals","approvals","Approvals",pending().length,pending().length?"amber":"")+nav("log","log","Audit log")+nav("rules","rules","Rules & thresholds")+nav("conn","conn","Connections")+
     `<div class="foot">Harbor Insurance · tenant <span class="mono">harbor</span><br>Program terms v2 · 15% · net due 30 days</div>`;
   document.querySelectorAll(".nav").forEach(b=>b.onclick=()=>{S.view=b.dataset.view;render()});
 }
@@ -490,15 +519,16 @@ function coverage(){
 function findingsList(list){
   if(!list.length)return`<div class="empty"><b>No findings yet</b>Click <b>Next month</b> to bring in Coastline's January statements and reports.</div>`;
   const order={red:0,amber:1,info:2};
-  list=[...list].sort((a,b)=>(status(a)==="grouped")-(status(b)==="grouped")||order[a.sev]-order[b.sev]||b.amount-a.amount);
+  const done=x=>["grouped","resolved"].includes(status(x));
+  list=[...list].sort((a,b)=>done(a)-done(b)||order[a.sev]-order[b.sev]||b.amount-a.amount);
   let k=0;
   return `<div class="findings">${list.map(f=>{
-    const isNew=S.fresh&&S.fresh.has(f.id), g=status(f)==="grouped";
+    const isNew=S.fresh&&S.fresh.has(f.id), g=["grouped","resolved"].includes(status(f));
     const days=ASOF[S.step]-f.detected;
     return `<button class="finding ${f.sev} ${g?"grouped":""} ${isNew?"enter":""}" style="${isNew?`animation-delay:${(k++)*45}ms`:""}" data-f="${f.id}">
       <span class="bar"></span>
       <span><span class="t">${esc(f.title)}</span>
-        <span class="meta"><span class="sev ${f.sev}"><span class="d"></span>${f.sev==="red"?"Red":"Amber"}</span><span>Detected ${f.detectedLabel}</span><span>${g?"Grouped into the month-end pattern":days<=0?"New today":`Open ${days} day${days===1?"":"s"}`}</span><span class="code">${f.code}</span></span></span>
+        <span class="meta"><span class="sev ${f.sev}"><span class="d"></span>${f.sev==="red"?"Red":"Amber"}</span><span>Detected ${f.detectedLabel}</span><span>${STATUS_LABEL[status(f)]||(days<=0?"New today":`Open ${days} day${days===1?"":"s"}`)}</span><span class="code">${f.code}</span></span></span>
       <span class="amt"><b class="num">${f.amount?usd(f.amount):esc(f.amountLabel||"")}</b><span class="faint" style="font-size:12px">${f.amount?"at stake":""}</span></span>
     </button>`}).join("")}</div>`;
 }
@@ -546,14 +576,14 @@ function wireChart(){
 function mgaTable(){
   const c=cur();
   const row=(o,first)=>`<tr class="click" data-go="${first?"coastline":""}"><td><div class="mga"><div class="logo" style="background:${o.color}">${o.name.split(" ").map(w=>w[0]).join("").slice(0,2)}</div><div><div style="font-weight:600">${o.name}</div><div class="faint" style="font-size:12px">${o.prog} · trust ${o.acct}</div></div></div></td>
-   <td class="r num">${o.req==null?"—":usd(o.req)}</td><td class="r num">${o.trust==null?"—":usd(o.trust)}</td>
+   <td class="r num">${o.gwp==null?"—":usd(o.gwp)}</td><td class="r num">${o.req==null?"—":usd(o.req)}</td><td class="r num">${o.trust==null?"—":usd(o.trust)}</td>
    <td class="r num" style="${o.gap?"color:var(--red);font-weight:650":""}">${o.req==null?"—":usd(o.gap||0)}</td>
    <td>${o.badge}</td></tr>`;
   const reds=openF().filter(f=>f.sev==="red").length, amb=openF().filter(f=>f.sev==="amber").length;
-  const coast={name:"Coastline MGA",prog:"Homeowners",acct:"…7701",color:"#c2410c",req:c?c.required:null,trust:c?c.trust:null,gap:c?c.gap:0,
+  const coast={name:"Coastline MGA",prog:"Homeowners",acct:"…7701",color:"#c2410c",gwp:c?gwpYTD():null,req:c?c.required:null,trust:c?c.trust:null,gap:c?c.gap:0,
     badge:!c?`<span class="sev info">Waiting for first month</span>`:reds?`<span class="sev red"><span class="d"></span>${reds} red${amb?` · ${amb} amber`:""}</span>`:`<span class="sev amber"><span class="d"></span>${amb} amber</span>`};
   return `<div class="card" style="margin-top:14px"><div class="card-h"><h2>MGAs writing on Harbor's paper</h2><span class="right faint" style="font-size:12px">As of ${S.step?ASOF_LABEL[S.step]:"onboarding"}</span></div>
-   <table><thead><tr><th>MGA</th><th class="r">Required in trust</th><th class="r">Trust balance</th><th class="r">Shortfall</th><th>Status</th></tr></thead><tbody>
+   <table><thead><tr><th>MGA</th><th class="r">Written YTD</th><th class="r">Required in trust</th><th class="r">Trust balance</th><th class="r">Shortfall</th><th>Status</th></tr></thead><tbody>
    ${row(coast,true)}${OTHERS.map(o=>row({...o,gap:0,badge:`<span class="sev ok"><span class="d"></span>Clear</span>`})).join("")}</tbody></table></div>`;
 }
 function viewOverview(){
@@ -567,11 +597,73 @@ function viewCoastline(){
   const c=cur();
   return `${killBanner()}<div style="display:flex;align-items:flex-end;gap:12px;margin-bottom:16px"><div><h1>Coastline MGA</h1><p class="sub" style="margin:0">Homeowners · trust account …7701 · commission 15% · net due 30 days after month end · Harbor receives at …4521</p></div>
     <div style="margin-left:auto;text-align:right"><div class="faint" style="font-size:12px">Shortfall now</div><div class="num" style="font-size:22px;font-weight:650;color:${c&&c.gap?"var(--red)":"inherit"}">${usd(c?c.gap:0)}</div></div></div>
-   ${chartCard(true)}
+   <div class="tabs">${[["monitor","Monitoring"],["flow","Premium flow"],["policies","Policies"],["terms","Binding authority"]].map(([k,l])=>`<button class="tab ${S.tab===k?"active":""}" data-tab="${k}">${l}</button>`).join("")}</div>
+   ${{monitor:tabMonitor,flow:tabFlow,policies:tabPolicies,terms:tabTerms}[S.tab]()}`;
+}
+function tabMonitor(){return `${chartCard(true)}
    <div class="grid" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);margin-top:14px">
      <div class="card"><div class="card-h"><h2>Findings</h2><span class="right faint" style="font-size:12px">Fixed rules · read-only sandbox</span></div>${findingsList(visibleF())}</div>
      <div class="card"><div class="card-h"><h2>Evidence on Archil</h2><span class="right faint" style="font-size:12px">mounted read-only</span></div><div class="card-b">${evidenceList()}</div></div>
+   </div>`}
+const gwpYTD=()=>MFLOW.slice(0,S.step).reduce((a,m)=>a+m.gross,0);
+function flowRows(){
+  const asof=ASOF[S.step];
+  return MFLOW.slice(0,S.step).map((m,i)=>{
+    const remitted=m.remit&&S.step>=m.remit.step?m.remit.amt:0, out=m.net-remitted, late=asof-m.dueIdx;
+    let st,cls;
+    if(!out){st="Paid";cls="ok"} else if(late<=0){st=`Not yet due (${m.due})`;cls="info"} else if(m.gone&&out<=m.gone){st=`${late} days late · gone`;cls="red"} else {st=`${late} day${late===1?"":"s"} late · in trust`;cls="amber"}
+    return {...m,label:MONTHS[i].label,remitted,out,late,st,cls};
+  });
+}
+function tabFlow(){
+  if(!S.step)return`<div class="card"><div class="empty"><b>No reports yet</b>The premium flow appears after the first month.</div></div>`;
+  const rows=flowRows(), T=k=>rows.reduce((a,r)=>a+r[k],0);
+  const asof=ASOF[S.step], buckets=[["Not yet due",-1e9,0],["1–30 days",1,30],["31–60 days",31,60],["61–90 days",61,90],["90+ days",91,1e9]].map(([l,a,b])=>{
+    const rs=rows.filter(r=>r.out&&r.late>=a&&r.late<=b); const tot=rs.reduce((x,r)=>x+r.out,0), gone=rs.reduce((x,r)=>x+Math.min(r.gone,r.out),0);
+    return {l,tot,gone,present:tot-gone};});
+
+  return `<div class="card"><div class="card-h"><h2>Premium flow · Coastline → Harbor</h2><span class="right faint" style="font-size:12px">Written → commission → net due → paid → outstanding</span></div>
+   <div style="overflow-x:auto"><table class="dense"><thead><tr><th>Month</th><th class="r">Gross written</th><th class="r">Commission</th><th class="r">Net due</th><th class="r">In trust</th><th class="r">Paid</th><th class="r">Outstanding</th><th>Status</th></tr></thead><tbody>
+   ${rows.map(r=>`<tr><td style="font-weight:600">${r.label}<div class="faint" style="font-size:11.5px;font-weight:400">${r.n} policies</div></td><td class="r num">${usd(r.gross)}</td><td class="r num">${usd(r.comm)}</td><td class="r num">${usd(r.net)}<div class="faint" style="font-size:11.5px">due ${r.due}</div></td>
+     <td class="r num" ${r.depN<r.n?'style="color:var(--red)"':""}>${usd(r.dep)}<div class="faint" style="font-size:11.5px">${r.depN} of ${r.n} matched</div></td>
+     <td class="r num">${r.remitted?usd(r.remitted)+`<div class="faint" style="font-size:11.5px">${r.remit.date}</div>`:"—"}</td><td class="r num" style="font-weight:620">${usd(r.out)}</td><td><span class="sev ${r.cls}">${r.cls==="info"?"":`<span class="d"></span>`}${r.st}</span></td></tr>`).join("")}
+   <tr><td style="font-weight:650">Total<div class="faint" style="font-size:11.5px;font-weight:400">${T("n")} policies</div></td><td class="r num">${usd(T("gross"))}</td><td class="r num">${usd(T("comm"))}</td><td class="r num">${usd(T("net"))}</td><td class="r num">${usd(T("dep"))}</td><td class="r num">${usd(T("remitted"))}</td><td class="r num" style="font-weight:650">${usd(T("out"))}</td><td></td></tr>
+   </tbody></table></div></div>
+   <div class="grid" style="margin-top:14px">
+    <div class="card"><div class="card-h"><h2>Aged premium owed to Harbor</h2><span class="right faint" style="font-size:12px">As of ${fmtDay(asof)}</span></div><div class="card-b"><div class="aging">
+     ${buckets.map(b=>`<div class="bucket"><div class="k">${b.l}</div><div class="v num" style="${b.gone?"color:var(--red)":b.tot&&b.l!=="Not yet due"?"color:var(--amber)":""}">${usd(b.tot)}</div><div class="split">${b.tot?`${usd(b.present)} in trust${b.gone?` · <b style="color:var(--red)">${usd(b.gone)} gone</b>`:""}`:"—"}</div></div>`).join("")}
+    </div><div class="faint" style="font-size:12px;margin-top:10px">Credit control sees the totals. Ceiling splits each bucket into money still in trust and money that's gone.</div></div></div>
+    <div class="card"><div class="card-h"><h2>Reporting compliance</h2><span class="right faint" style="font-size:12px">Due 10 days after month end</span></div>
+     <table><tbody>${MONTHS.slice(0,S.step).map((m,i)=>[["Bordereau",i===0&&S.step>=3?["red","Edited after submission"]:["ok","Received on time"]],["Account current",["ok","Received on time"]],["Bank statements",["ok",`${m.days}/${m.days} days · signed`]]].map(([d,[c,t]])=>`<tr><td>${m.label.slice(0,3)} · ${d}</td><td class="r"><span class="sev ${c}"><span class="d"></span>${t}</span></td></tr>`).join("")).join("")}
+     ${S.step>=3?`<tr><td>Jan · Remittance advice</td><td class="r"><span class="sev amber"><span class="d"></span>Paid Mar 12 · 10 days late · 1 policy short</span></td></tr>`:""}</tbody></table></div>
    </div>`;
+}
+function tabPolicies(){
+  if(!S.step)return`<div class="card"><div class="empty"><b>No policies reported yet</b></div></div>`;
+  const q=S.q.trim().toLowerCase(), all=policies.filter(p=>p.month<S.step);
+  const hits=all.filter(p=>!q||p.id.toLowerCase().includes(q)||p.insured.toLowerCase().includes(q));
+  const rows=hits.slice(0,14).map(p=>{
+    const m=MFLOW[p.month], dep=p.id!=="P-001", paid=p.month===0&&S.step>=3&&dep, late=ASOF[S.step]-m.dueIdx;
+    const st=!dep?(late>0?["red",`Never deposited · ${late} days late`]:["red","Never deposited"]):paid?["ok","Paid to Harbor"]:late>0?["amber",`${late} days late · in trust`]:["info",`Net due ${m.due}`];
+    return `<tr><td class="mono" style="font-weight:600">${p.id}</td><td style="white-space:nowrap">${p.insured}</td><td>${p.form}</td><td class="r num">${usd2(PREMIUM)}</td><td style="white-space:nowrap">${fmtDay(p.day)}</td><td style="white-space:nowrap">${dep?`<span style="color:var(--ok)">✓ ${fmtDay(p.day)}</span>`:`<span style="color:var(--red);font-weight:600">✗ not in bank</span>`}</td><td style="white-space:nowrap">${paid?"Mar 12":"—"}</td><td><span class="sev ${st[0]}">${st[0]==="info"?"":`<span class="d"></span>`}${st[1]}</span></td></tr>`}).join("");
+  return `<div class="card"><div class="card-h"><h2>Policies on the bordereau</h2><div class="right"><input class="search" id="polQ" placeholder="Search policy or insured (try P-001)" value="${esc(S.q)}"></div></div>
+   <div style="overflow-x:auto"><table class="dense"><thead><tr><th>Policy</th><th>Insured</th><th>Form</th><th class="r">Premium</th><th>Collected</th><th>In trust</th><th>Paid to Harbor</th><th>Status</th></tr></thead><tbody>${rows||`<tr><td colspan="8" class="faint">No match.</td></tr>`}</tbody></table></div>
+   <div class="faint" style="font-size:12px;padding:10px 16px;border-top:1px solid var(--line-2)">Showing ${Math.min(14,hits.length)} of ${hits.length} · ${all.length} policies reported so far · premiums $1,200 each</div></div>`;
+}
+function tabTerms(){
+  const used=S.step?gwpYTD():0, cap=300000000;
+  return `<div class="grid" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">
+   <div class="card"><div class="card-h"><h2>Binding authority agreement</h2><span class="right sev ok"><span class="d"></span>In force</span></div><div class="card-b kv">
+    <div>Agreement</div><div class="mono">HBR-CST-2026-01</div><div>Period</div><div>Jan 1 – Dec 31, 2026</div><div>Class</div><div>Homeowners (HO-3, HO-5)</div>
+    <div>Commission</div><div>15% of gross written premium</div><div>Settlement</div><div>Net premium due 30 days after month end</div>
+    <div>Trust account</div><div>Dedicated, Coastline …7701 · verified at onboarding</div><div>Harbor receives at</div><div>…4521 · never changed by email</div>
+    <div>Reporting</div><div>Monthly bordereau + account current within 10 days · daily signed bank feed</div><div>Audit rights</div><div>Annual on-site · continuous read-only feed (clause 14.3)</div>
+    <div>Coastline contact</div><div>Dave Mercer, accountant</div></div></div>
+   <div>
+    <div class="card"><div class="card-h"><h2>Premium capacity used</h2></div><div class="card-b"><div class="num" style="font-size:20px;font-weight:650">${usd(used)} <span class="faint" style="font-size:13px;font-weight:500">of ${usd(cap)} cap</span></div><div class="meter"><i style="width:${(used/cap*100).toFixed(1)}%"></i></div><div class="faint" style="font-size:12px;margin-top:6px">${(used/cap*100).toFixed(1)}% used · ${S.step*1?MONTHS.slice(0,S.step).reduce((a,m)=>a+m.n,0):0} policies</div></div></div>
+    <div class="card" style="margin-top:14px"><div class="card-h"><h2>Oversight calendar</h2></div><div class="card-b kv">
+     <div>Last on-site audit</div><div>Sep 2025 · no findings</div><div>Next on-site audit</div><div>Sep 2026</div><div>Continuous monitoring</div><div>Since Jan 1, 2026 (Ceiling)</div><div>Contract review</div><div>Oct 2026</div></div></div>
+   </div></div>`;
 }
 function evidenceList(){
   if(!S.step)return`<div class="faint">Nothing received yet.</div>`;
@@ -601,7 +693,7 @@ function viewLog(){
   const banner=v?(v.ok?`<div class="verify ok">✓ Chain verified: ${S.log.length} events, every hash recomputed, the head matches the month root anchored on Archil.</div>`:`<div class="verify bad">✗ Chain broken at event #${v.seq}. Its contents no longer match its hash.${S.tamperDesc&&S.tampered===v.seq?" "+esc(S.tamperDesc):""} Someone edited the database directly. The original is still provable from the month root on Archil.</div>`):"";
   const rows=[...S.log].reverse().slice(0,120).map(e=>`<tr class="${v&&!v.ok&&e.seq===v.seq?"bad":""}"><td class="num">${e.seq}</td><td class="faint" style="white-space:nowrap">${e.at}</td><td class="mono">${e.type}</td><td>${e.actor}</td><td style="max-width:320px;font-size:12.5px" class="muted">${esc(logSummary(e))}</td><td class="hash">${short(e.prev_hash==="genesis"?"genesis…0000":e.prev_hash)}</td><td class="hash">${short(e.hash)}</td></tr>`).join("");
   return `${killBanner()}<h1>Audit log</h1><p class="sub">Hash-chained in MongoDB Atlas: each event carries the previous event's hash. The gateway's database user can only insert and read. The log is tamper-evident, not immutable: an Atlas admin can still edit data, and Verify shows exactly where.</p>
-   <div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn primary" id="verifyBtn" ${S.log.length?"":"disabled"}>Verify chain</button><button class="btn danger" id="tamperBtn" ${S.log.length&&!S.tampered?"":"disabled"}>Simulate an admin edit in Atlas</button>
+   <div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn primary" id="verifyBtn" ${S.log.length?"":"disabled"}>Verify chain</button><button class="btn" id="exportBtn" ${S.log.length?"":"disabled"}>Export audit pack</button><button class="btn danger" id="tamperBtn" ${S.log.length&&!S.tampered?"":"disabled"}>Simulate an admin edit in Atlas</button>
    <span class="faint" style="margin-left:auto;align-self:center;font-size:12px">${S.anchors.length?`Month roots anchored on Archil: ${S.anchors.map(a=>`${a.month} ${short(a.hash)}`).join(" · ")}`:""}</span></div>
    ${banner}<div class="card">${S.log.length?`<table><thead><tr><th>#</th><th>Date</th><th>Type</th><th>Actor</th><th>Detail</th><th>Prev hash</th><th>Hash</th></tr></thead><tbody>${rows}</tbody></table>`:`<div class="empty"><b>Empty log</b>Events appear as months are processed.</div>`}</div>`;
 }
@@ -614,8 +706,40 @@ function logSummary(e){const p=e.payload;
   case"month.sealed":return`${p.month} root ${short(p.root)}`;
   case"control.kill":return`kill switch ${p.on?"on":"off"}`;
   case"chat.message":return`Maya: "${p.text}"`;
+  case"finding.status":return`${p.finding_id} → ${p.status}${p.note?` · "${p.note}"`:""}`;
+  case"export.audit_pack":return`audit pack exported · ${p.events} events`;
   case"log.verify":return p.ok?"chain verified ✓":`chain broken at #${p.seq}`;
   default:return JSON.stringify(p)}}
+function viewRules(){
+  const det=[["REPORTED_NOT_DEPOSITED","Red","A premium the MGA reports as collected has no matching credit in the trust account within 3 business days."],
+   ["LATE_BUT_PRESENT","Amber","Net premium is past its due date and the trust balance still covers it."],
+   ["LATE_AND_GONE","Red","Net premium is past its due date and the money is not in trust."],
+   ["UNAUTHORIZED_TRUST_DEBIT","Amber","Money left trust that is not commission (15% of written) or a payment to Harbor."],
+   ["RECURRING_DEBIT_PATTERN","Red","Unauthorized debits repeat across months (sandbox notebook running totals), even under the $500 single-item alert."],
+   ["UNREPORTED_DEPOSIT","Amber","Money arrived in trust for policies the MGA never reported."],
+   ["PAYEE_CHANGE_REQUEST","Red","Any request to change where Harbor is paid."],
+   ["EVIDENCE_TAMPERED","Red","A file no longer matches the fingerprint recorded on receipt or its month root."],
+   ["FEED_GAP","Amber","A day is missing from the bank's signed feed."]];
+  return `${killBanner()}<h1>Rules & thresholds</h1><p class="sub">Everything that decides is written here in plain terms, so an auditor or regulator can check it. Policy version <span class="mono">demo-v2</span>. Models don't set any of it.</p>
+  <div class="card"><div class="card-h"><h2>Detection rules</h2><span class="right faint" style="font-size:12px">Run in Archil's read-only sandbox, fixed code</span></div>
+   <table><thead><tr><th>Finding</th><th>Severity</th><th>Fires when</th></tr></thead><tbody>${det.map(([c,sv,t])=>`<tr><td class="mono">${c}</td><td><span class="sev ${sv==="Red"?"red":"amber"}"><span class="d"></span>${sv}</span></td><td>${t}</td></tr>`).join("")}</tbody></table></div>
+  <div class="grid" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);margin-top:14px">
+   <div class="card"><div class="card-h"><h2>Gateway: what the assistant may do</h2></div>
+    <table><thead><tr><th>Action</th><th class="r">S×R×I</th><th>Result</th></tr></thead><tbody>${Object.entries(SCORES).map(([a,[x,y,z]])=>{const e=x*y*z,r=a==="update_payee"?["block","Always blocked"]:e<=4?["ok","Automatic + logged"]:e<=11?["amber","Needs Maya"]:["block","Blocked"];return`<tr><td class="mono">${a}</td><td class="r num">${x}×${y}×${z} = <b>${e}</b></td><td><span class="sev ${r[0]}">${r[0]==="block"?"":`<span class="d"></span>`}${r[1]}</span></td></tr>`}).join("")}</tbody></table>
+    <div class="card-b faint" style="font-size:12.5px;border-top:1px solid var(--line-2)">Bands: 1–4 automatic · 6–9 human approval · 12–27 blocked · 5, 10, 11 go to approval. Rules can only make a band stricter. Hard blocks regardless of score: any payee or bank change, kill switch on.</div></div>
+   <div class="card"><div class="card-h"><h2>Thresholds</h2></div><div class="card-b kv">
+    <div>Single-item debit alert</div><div>$500</div><div>Deposit window</div><div>3 business days after reported collection</div><div>Net premium due</div><div>30 days after month end</div><div>Reports due</div><div>10 days after month end</div><div>Bank feed</div><div>Daily by 06:00, signed by the bank</div><div>Approvals</div><div>Maya (DA analyst) · escalations route to Harbor's DA lead</div></div></div>
+  </div>`;
+}
+function exportPack(){
+  const pack={generated_at:new Date().toISOString(),tenant:"Harbor Insurance",mga:"Coastline MGA",note:"Synthetic demo data",as_of:S.step?ASOF_LABEL[S.step]:null,
+    findings:visibleF().map(f=>({id:f.id,code:f.code,severity:f.sev,status:status(f),amount_cents:f.amount,detected:f.detectedLabel,title:f.title,evidence:f.ev,resolution_note:S.fnote[f.id]||null})),
+    proposals:S.proposals.map(p=>({id:p.id,action:p.action,finding:p.finding,reason:p.reason,exposure:p.dec.exp,outcome:p.dec.outcome,status:p.status})),
+    month_roots:S.anchors,audit_log:S.log};
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(pack,null,2)],{type:"application/json"}));
+  a.download="ceiling-audit-pack-harbor-coastline.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  append("export.audit_pack","maya",{events:S.log.length,findings:pack.findings.length},S.step?ASOF[S.step]:0); render();
+}
 function viewConn(){
   return `${killBanner()}<h1>Connections</h1><p class="sub">What Ceiling is plugged into for Harbor. Keys are stored encrypted and never shown in full.</p>
   <div class="conn">
@@ -642,12 +766,16 @@ function openFinding(id){
     <section><h4>What happened</h4><div>${esc(f.what)}</div></section>
     <section><h4>Proof</h4>${f.ev.map(e=>`<div class="ev"><span class="src ${e.src}">${{bank:"Bank ✓",mga:"MGA",inbox:"Inbox · untrusted",ceiling:"Ceiling"}[e.src]}</span><span><div class="mono">${esc(e.path)} <span class="faint">· ${esc(e.row)}</span></div><div style="font-size:12.5px;margin-top:2px">${esc(e.text)}</div></span><span class="fp ${e.fp?"ok":"bad"}">${e.fp?"fingerprint ✓":"✗ mismatch"}</span></div>`).join("")}</section>
     <section><h4>Plain-English summary</h4><div class="ai-label">AI summary (unverified) · Gemini · read-only, decides nothing</div><div class="ai"></div></section>
+    <section><h4>Case status</h4>${(()=>{const st=status(f);return st==="resolved"?`<span class="sev ok"><span class="d"></span>Resolved by Maya</span>${S.fnote[id]?`<div class="note">${esc(S.fnote[id])}</div>`:""}`:`<div class="wf"><span class="sev ${st==="acknowledged"?"info":f.sev}">${st==="acknowledged"?"Acknowledged · owner Maya":st==="grouped"?"Grouped":"Open · unassigned"}</span>${st!=="acknowledged"?`<button class="btn sm" id="ackBtn">Acknowledge</button>`:""}<input id="resNote" placeholder="Resolution note (required to resolve)"><button class="btn sm ok" id="resBtn">Resolve</button></div>`})()}</section>
     <section><h4>Assistant proposals and gateway decisions</h4>${props.length?props.map(p=>`<div class="decision"><div><div class="mono" style="font-weight:600">${p.action} <span class="faint">→ ${p.target}</span></div><div class="faint" style="font-size:12px">${esc(p.reason)}</div><div class="sxri">${p.dec.s}×${p.dec.r}×${p.dec.i} = ${p.dec.exp} · ${esc(p.dec.reason)}</div></div><div>${p.dec.outcome==="blocked"?`<span class="sev block">Blocked</span>`:p.status==="open"?`<button class="btn sm ok" data-app="${p.id}">Approve</button>`:`<span class="sev ok">${p.status==="approved"?"Approved":p.status==="rejected"?"Rejected":"Auto"}</span>`}</div></div>`).join(""):`<div class="faint">None.</div>`}</section>
    </div>`;
   $("drawer").querySelector(".ai").textContent=f.ai; // untrusted text: textContent, never innerHTML
   $("drawer").classList.add("open"); $("scrim").classList.add("open"); $("drawer").setAttribute("aria-hidden","false");
   $("closeD").onclick=closeDrawer; bindActions($("drawer"));
+  const ack=$("ackBtn"); if(ack)ack.onclick=()=>setFStatus(id,"acknowledged","");
+  const res=$("resBtn"); if(res)res.onclick=()=>{const n=$("resNote").value.trim(); if(!n){$("resNote").focus();$("resNote").style.borderColor="var(--red)";return} setFStatus(id,"resolved",n)};
 }
+function setFStatus(id,st,note){S.fst[id]=st; if(note)S.fnote[id]=note; append("finding.status","maya",{finding_id:id,status:st,...(note?{note}:{})},S.step?ASOF[S.step]:0); render(); openFinding(id)}
 function closeDrawer(){S.open=null;$("drawer").classList.remove("open");$("scrim").classList.remove("open");$("drawer").setAttribute("aria-hidden","true")}
 $("scrim").onclick=closeDrawer; document.addEventListener("keydown",e=>{if(e.key==="Escape")closeDrawer()});
 
@@ -722,10 +850,13 @@ $("composer").onsubmit=e=>{e.preventDefault();const v=$("chatIn").value;$("chatI
 function render(){
   renderSide(); renderTimebar();
   const k=$("killBtn"); k.classList.toggle("on",S.kill); k.setAttribute("aria-pressed",S.kill); $("killLabel").textContent=S.kill?"Kill switch on":"Kill switch off";
-  $("main").innerHTML={overview:viewOverview,coastline:viewCoastline,approvals:viewApprovals,log:viewLog,conn:viewConn}[S.view]();
+  $("main").innerHTML={overview:viewOverview,coastline:viewCoastline,approvals:viewApprovals,log:viewLog,rules:viewRules,conn:viewConn}[S.view]();
   bindActions($("main")); wireChart();
   const vb=$("verifyBtn"); if(vb)vb.onclick=()=>{verifyChain();append("log.verify","watcher",{ok:S.verify.ok,seq:S.verify.seq??null},S.step?ASOF[S.step]:0);if(!S.verify.ok){/* keep the break visible */}render()};
   const tb=$("tamperBtn"); if(tb)tb.onclick=tamper;
+  const xb=$("exportBtn"); if(xb)xb.onclick=exportPack;
+  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;render()});
+  const pq=$("polQ"); if(pq){pq.oninput=()=>{S.q=pq.value;const pos=pq.selectionStart;render();const n=$("polQ");n.focus();n.setSelectionRange(pos,pos)}}
   S.fresh=null;
 }
 S=fresh(); render(); greet();
