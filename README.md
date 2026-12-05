@@ -50,6 +50,8 @@ The model gets fooled. The money doesn't move.
 
 Based on **Bounded Agency**, from Riccardo Aleinikov Giovenzana's cybersecurity risk management paper *"When the Guardrails Come Off"*: *the rules inside a model protect only the copies its maker controls.*
 
+Read the paper: [docs/paper/When-the-Guardrails-Come-Off.pdf](docs/paper/When-the-Guardrails-Come-Off.pdf)
+
 ## Status
 
 🚧 Being built today.
