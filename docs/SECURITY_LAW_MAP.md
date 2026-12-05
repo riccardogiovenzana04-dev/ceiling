@@ -2,6 +2,8 @@
 
 A working document for the pitch and Q&A. Go down the table one row at a time: each row is one piece of Ceiling's security layer, the law or standard it answers to, and what that rule actually asks for. Written 5 Dec 2026 against the merged backend v2 ([BACKEND_SPEC.md](BACKEND_SPEC.md)). **Not legal advice.** The demo uses a fictional NY program.
 
+**See it live:** the app's **Security page** (`/security`, data at `GET /api/security`) tests 16 of these controls against the running system and shows each one with its law. Deployment hardening is in [deploy/](../deploy/).
+
 **Status key**
 - ✓ = checked against the source text in our research.
 - ⚠ = plausible but not yet checked. Confirm before saying it out loud.
@@ -85,7 +87,7 @@ A working document for the pitch and Q&A. Go down the table one row at a time: e
 |---|---|---|---|---|---|
 | **Harbor's due diligence on us** | **B** Part 500.11(a)–(b): a written, risk-based vendor policy (vetting, minimum practices, due diligence, periodic reassessment). The contract must cover **(1) MFA and access controls, (2) encryption of NPI in transit and at rest, (3) notice of cybersecurity events, (4) the vendor's security representations and warranties**; **B** NAIC #668 §4F (due diligence; vendor keeps "appropriate administrative, technical, and physical measures"); **G** NAIC AI bulletin §3, item 4.2 (contracts give the insurer **audit rights or audit reports** and require cooperation with regulators) | The insurer must vet and keep reviewing every vendor that touches its systems or NPI | Our contract terms map one to one: MFA, AES-256-GCM and TLS, 24-hour notice, written security warranties, audit rights. We list our sub-processors (Google, MongoDB, Archil, the VPS host). | Harbor → Ceiling | ✓ |
 | **What a buyer will ask for** | **S** SOC 2 Type II, ISO/IEC 27001; for the AI side ISO/IEC 42001 and NIST AI RMF. No regulator requires them by name: they are how a vendor satisfies the audit-report clause above. | Independent proof that our controls work | Not yet. Roadmap item: SOC 2 Type II first, because US insurers ask for it. | Ceiling | ✓ (industry practice) |
-| **VPS hardening** | **B** Part 500.7, 500.12, 500.15 via Harbor's contract; **S** NIST CSF 2.0 | Least access, MFA, encryption | Planned: HTTPS via Caddy, ufw 22/80/443 only, `.env` (bank key, master key) only on the server, one login, Atlas network access limited to the VPS's IP | Ceiling | ✓ |
+| **VPS hardening** | **B** Part 500.7, 500.12, 500.15 via Harbor's contract; **S** NIST CSF 2.0 | Least access, MFA, encryption | [deploy/](../deploy/): HTTPS and HSTS via Caddy, ufw 22/80/443 only, SSH keys only, a sandboxed systemd unit, `.env` at mode 600, Atlas insert-only roles and an IP allowlist. In the app: CSP, cross-site POSTs refused, login lockout | Ceiling | ✓ |
 
 ## 3. Gaps to own in Q&A (don't hide them)
 

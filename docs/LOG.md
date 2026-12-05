@@ -4,6 +4,25 @@ A running record of how the idea and design changed. Newest entries at the top. 
 
 ---
 
+## 5 Dec 2026: Security layer and hardened deployment
+
+- **In the app ([app/security.py](../app/security.py), two lines in `main.py`):**
+  - browser protections on every response: CSP, no framing, nosniff, HSTS behind HTTPS
+  - cross-site POSTs refused, so another site can't use Maya's login to approve or flip the kill switch
+  - login lockout: 10 failures in 5 minutes
+  - security events written into the hash-chained log
+- **Live control check:** `GET /api/security` and a **Security page** at `/security`. It shows 16 controls, each with live status, what it proves and the law behind it, plus the path one premium takes through the controls.
+- **Honest by design:**
+  - the database-role control actually tries an edit on the log and expects the database to refuse it
+  - known gaps (MFA, the external hash anchor, the demo signing key) show as *To do*, never *Working*
+- **[deploy/](../deploy/):**
+  - Caddy (HTTPS, HSTS)
+  - a sandboxed systemd unit
+  - ufw plus SSH keys only, automatic patches and fail2ban
+  - Atlas CLI roles (insert-only log)
+  - a step-by-step README mapping each piece to Part 500
+- **Spec:** BACKEND_SPEC §9. **Tests:** 17 new, offline. All 112 pass.
+
 ## 5 Dec 2026: Security law map
 
 - **Added [SECURITY_LAW_MAP.md](SECURITY_LAW_MAP.md):** each piece of Ceiling's security layer, the law or standard it answers to, what that rule asks for, who it binds, and whether we've checked it (✓) or not yet (⚠). It matches backend v2.

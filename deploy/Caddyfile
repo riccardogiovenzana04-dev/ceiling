@@ -1,0 +1,29 @@
+# Caddy in front of Ceiling: automatic HTTPS (Let's Encrypt), HTTP→HTTPS redirect, HSTS.
+# Replace ceiling.example.com with your domain (its DNS A record must point at this VPS).
+# Install: sudo cp deploy/Caddyfile /etc/caddy/Caddyfile && sudo systemctl reload caddy
+
+ceiling.example.com {
+	encode zstd gzip
+
+	# The app sets CSP, framing and nosniff itself (app/security.py). Caddy adds transport-level ones.
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	# Uvicorn listens on 127.0.0.1 only; Caddy is the only way in.
+	reverse_proxy 127.0.0.1:8000 {
+		header_up X-Forwarded-Proto {scheme}
+	}
+
+	# Keep request bodies small: the API takes short JSON only.
+	request_body {
+		max_size 64KB
+	}
+
+	log {
+		output file /var/log/caddy/ceiling-access.log {
+			roll_keep 30
+		}
+	}
+}

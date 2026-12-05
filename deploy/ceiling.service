@@ -1,0 +1,47 @@
+# systemd unit for Ceiling. Install:
+#   sudo cp deploy/ceiling.service /etc/systemd/system/ && sudo systemctl daemon-reload
+#   sudo systemctl enable --now ceiling
+[Unit]
+Description=Ceiling (insurer oversight of MGA premium trust accounts)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ceiling
+Group=ceiling
+WorkingDirectory=/opt/ceiling
+# .env holds MONGODB_URI, BANK_FEED_KEY, CEILING_MASTER_KEY, DASHBOARD_PASSWORD... chmod 600, owned by ceiling.
+EnvironmentFile=/opt/ceiling/.env
+# --proxy-headers + forwarded-allow-ips: trust X-Forwarded-* only from Caddy on this machine.
+ExecStart=/opt/ceiling/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips 127.0.0.1 --no-server-header
+Restart=on-failure
+RestartSec=3
+
+# Hardening: the app needs to read its code and talk to Atlas, Archil and Gemini over HTTPS. Nothing else.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/opt/ceiling
+# The local evidence copy (and its Archil mirror cache) is the only place the app writes.
+ReadWritePaths=/opt/ceiling/var
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
