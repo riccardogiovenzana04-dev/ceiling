@@ -17,7 +17,7 @@ A running record of how the idea and design changed. Newest entries at the top. 
   - a build brief for lane C's coding agent
 - **Rule:** Approve is a button, never a chat message.
 - **Open:**
-  - the discussion said "processing an insurance claim", but the fixed direction is premium oversight, so this needs confirming
+  - ~~claim or premium?~~ **Decided: premium review.** Claims are out of scope.
   - the chat panel and the VPS aren't in lane C yet
 
 ## 5 Dec 2026: Plain-English 8-step story checked
