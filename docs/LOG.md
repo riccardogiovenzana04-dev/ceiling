@@ -4,6 +4,41 @@ A running record of how the idea and design changed. Newest entries at the top. 
 
 ---
 
+## 5 Dec 2026: Security layer and hardened deployment
+
+- **In the app ([app/security.py](../app/security.py), two lines in `main.py`):**
+  - browser protections on every response: CSP, no framing, nosniff, HSTS behind HTTPS
+  - cross-site POSTs refused, so another site can't use Maya's login to approve or flip the kill switch
+  - login lockout: 10 failures in 5 minutes
+  - security events written into the hash-chained log
+- **Live control check:** `GET /api/security` and a **Security page** at `/security`. It shows 16 controls, each with live status, what it proves and the law behind it, plus the path one premium takes through the controls.
+- **Honest by design:**
+  - the database-role control actually tries an edit on the log and expects the database to refuse it
+  - known gaps (MFA, the external hash anchor, the demo signing key) show as *To do*, never *Working*
+- **[deploy/](../deploy/):**
+  - Caddy (HTTPS, HSTS)
+  - a sandboxed systemd unit
+  - ufw plus SSH keys only, automatic patches and fail2ban
+  - Atlas CLI roles (insert-only log)
+  - a step-by-step README mapping each piece to Part 500
+- **Spec:** BACKEND_SPEC §9. **Tests:** 17 new, offline. All 112 pass.
+
+## 5 Dec 2026: Security law map
+
+- **Added [SECURITY_LAW_MAP.md](SECURITY_LAW_MAP.md):** each piece of Ceiling's security layer, the law or standard it answers to, what that rule asks for, who it binds, and whether we've checked it (✓) or not yet (⚠). It matches backend v2.
+- **Strongest legal hooks (verified):**
+  - **Reg 29 (11 NYCRR 20.3):** no withdrawal may leave the trust balance below net premiums not yet remitted. That's exactly our shortfall check.
+  - **NY's MGA rule, 11 NYCRR Part 33:** accounts at least monthly, an on-site review at least twice a year. The NAIC model adds that the MGA's acts are the insurer's acts.
+  - **Part 500:** 500.6 audit trail, 500.7 access, 500.11 vendors (Ceiling is Harbor's vendor), 500.12 MFA, 500.15 encryption, 500.17 72-hour notice.
+  - **Reg 152:** keep records 6 years, which is longer than Part 500's 5.
+  - **Vendor rules:** Part 500.11 lists four contract terms (MFA, encryption, incident notice, security warranties). An incident at a vendor starts the insurer's 72-hour clock, so Ceiling commits to 24 hours. Complying with Part 500 also counts as complying with NY's SHIELD Act. The NAIC AI bulletin has 30 adopters, and its audit-rights clause is why insurers ask vendors for SOC 2.
+- **Gaps we own:**
+  - the bank feed is simulated
+  - an Atlas admin can rewrite the log until month roots are anchored
+  - the model is a third-party service
+  - the demo login has no MFA yet
+- **Notes:** [research/safety/notes/law_map/](../research/safety/notes/law_map/).
+
 ## 5 Dec 2026: Backend v2 merged (#10)
 
 - **Camera version.** No action moves money. The signed bank feed is compared with Coastline's reports. The inspector runs in an Archil sandbox (read-only, no network, only this program's folder; tested live).

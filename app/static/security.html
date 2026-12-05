@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ceiling · Security</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --panel:#fff; --line:#e4e7ec; --line-2:#eef0f3;
+    --text:#0f1728; --muted:#5d6b82; --faint:#8a96a8;
+    --accent:#16365c; --accent-2:#e8eef6;
+    --ok:#0f7a5c; --ok-bg:#e8f6f1;
+    --amber:#a35a00; --amber-bg:#fff6e5; --amber-line:#f3d9a8;
+    --red:#b42318; --red-bg:#fef1f0; --red-line:#f6c7c2;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+       -webkit-font-smoothing:antialiased}
+  header{position:sticky;top:0;z-index:2;background:rgba(245,246,248,.92);backdrop-filter:blur(8px);
+         border-bottom:1px solid var(--line)}
+  .bar{max-width:1120px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .brand{font-weight:650;font-size:16px;letter-spacing:-.01em}
+  .brand span{color:var(--faint);font-weight:500}
+  nav a{color:var(--muted);text-decoration:none;margin-right:14px;font-size:13px}
+  nav a:hover{color:var(--text)}
+  nav a.on{color:var(--text);font-weight:600}
+  .spacer{flex:1}
+  .btn{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;
+       padding:7px 12px;font:inherit;font-size:13px;cursor:pointer;transition:transform 140ms ease-out}
+  .btn:active{transform:scale(.97)}
+  .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  main{max-width:1120px;margin:0 auto;padding:22px 24px 64px}
+  h1{font-size:22px;letter-spacing:-.02em;margin:0 0 4px}
+  .lede{color:var(--muted);margin:0 0 18px;max-width:760px}
+  .summary{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+  .tile{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;min-width:150px}
+  .tile b{display:block;font-size:24px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .tile small{color:var(--muted)}
+  .tile.ok b{color:var(--ok)} .tile.warn b{color:var(--amber)} .tile.fail b{color:var(--red)}
+  .meta{color:var(--faint);font-size:12px;align-self:flex-end;margin-left:auto}
+
+  .flow{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:18px}
+  .flow h2,.group h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 12px;font-weight:600}
+  .steps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+  @media (max-width:760px){.steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .step{min-width:0;border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--bg)}
+  .step .n{font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+  .step .k{font-size:12px;color:var(--muted)}
+  .step .v{font-weight:600;font-size:13px;margin-top:2px}
+  .step.ok{border-color:#bfe3d6;background:var(--ok-bg)}
+  .step.warn{border-color:var(--amber-line);background:var(--amber-bg)}
+  .step.fail{border-color:var(--red-line);background:var(--red-bg)}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}}
+  .group{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 16px 6px}
+  .row{display:grid;grid-template-columns:64px 1fr;gap:4px 10px;padding:10px 0;border-top:1px solid var(--line-2)}
+  .row:first-of-type{border-top:0}
+  .chip{justify-self:start;font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px;white-space:nowrap;align-self:start;margin-top:1px}
+  .chip.ok{color:var(--ok);background:var(--ok-bg)}
+  .chip.warn{color:var(--amber);background:var(--amber-bg)}
+  .chip.fail{color:var(--red);background:var(--red-bg)}
+  .name{font-weight:600}
+  .detail{grid-column:2;color:var(--text)}
+  .proves{grid-column:2;color:var(--muted);font-size:13px}
+  .law{grid-column:2;display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 2px}
+  .law span{font-size:11px;color:var(--accent);background:var(--accent-2);border-radius:5px;padding:1px 6px}
+
+  .gaps{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  .gaps h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 8px;font-weight:600}
+  .gaps ol{margin:0;padding-left:18px} .gaps li{margin:4px 0}
+  .note{color:var(--faint);font-size:12px;margin-top:18px}
+  .err{background:var(--red-bg);border:1px solid var(--red-line);color:var(--red);border-radius:8px;padding:10px 12px;margin-bottom:14px;display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">Ceiling <span>Harbor Insurance</span></div>
+    <nav><a href="/">Dashboard</a><a href="/security" class="on" aria-current="page">Security</a></nav>
+    <div class="spacer"></div>
+    <button class="btn" id="refresh">Re-check now</button>
+    <button class="btn" id="download">Download evidence (JSON)</button>
+  </div>
+</header>
+<main>
+  <h1>Security controls, checked live</h1>
+  <p class="lede">Every control below is tested against the running system each time this page loads, and each one names the rule it answers to. The full map is in <code>docs/SECURITY_LAW_MAP.md</code>.</p>
+  <div class="err" id="err"></div>
+
+  <div class="summary">
+    <div class="tile ok"><b id="n-ok">–</b><small>Working</small></div>
+    <div class="tile warn"><b id="n-warn">–</b><small>To do before production</small></div>
+    <div class="tile fail"><b id="n-fail">–</b><small>Failing</small></div>
+    <div class="meta" id="checked">Checking…</div>
+  </div>
+
+  <section class="flow" aria-label="Path of one premium through the controls">
+    <h2>One premium's path through the controls</h2>
+    <div class="steps" id="steps"></div>
+  </section>
+
+  <div class="grid" id="groups"></div>
+
+  <section class="gaps" id="gaps-box" hidden>
+    <h2>What we say out loud</h2>
+    <ol id="gaps"></ol>
+  </section>
+
+  <p class="note">Ceiling never moves money: it watches, proposes and records. "Approve" records Maya's decision; it doesn't pay anyone.</p>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const LABEL = {ok: "Working", warn: "To do", fail: "Failing"};
+const FLOW = [
+  ["Bank feed", "bank_signature"], ["Fingerprint", "evidence_hash"], ["Locked room", "sandbox"],
+  ["Agent proposes", "agent_isolation"], ["Gateway decides", "gateway"], ["Maya approves", "login"],
+  ["Tamper-evident log", "chain"],
+];
+let last = null;
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+
+function render(p) {
+  last = p;
+  $("err").style.display = "none";
+  for (const s of ["ok", "warn", "fail"]) $("n-" + s).textContent = p.summary[s];
+  $("checked").textContent = "Checked " + new Date(p.checked_at).toLocaleTimeString() + (p.model ? " · agent: " + p.model : "");
+  const byId = Object.fromEntries(p.controls.map(c => [c.id, c]));
+
+  const steps = $("steps"); steps.replaceChildren();
+  FLOW.forEach(([name, id], i) => {
+    const c = byId[id] || {status: "warn", control: ""};
+    const s = el("div", "step " + c.status);
+    s.append(el("div", "n", String(i + 1)), el("div", "k", name), el("div", "v", LABEL[c.status]));
+    s.title = c.detail || "";
+    steps.append(s);
+  });
+
+  const groups = {};
+  for (const c of p.controls) (groups[c.group] ||= []).push(c);
+  const box = $("groups"); box.replaceChildren();
+  for (const [g, list] of Object.entries(groups)) {
+    const sec = el("section", "group"); sec.append(el("h2", null, g));
+    for (const c of list) {
+      const row = el("div", "row");
+      row.append(el("span", "chip " + c.status, LABEL[c.status]), el("div", "name", c.control),
+                 el("div", "detail", c.detail), el("div", "proves", c.proves));
+      const law = el("div", "law");
+      for (const part of c.law.split(";")) if (part.trim()) law.append(el("span", null, part.trim()));
+      row.append(law);
+      sec.append(row);
+    }
+    box.append(sec);
+  }
+
+  const gaps = p.controls.filter(c => c.status !== "ok");
+  $("gaps-box").hidden = !gaps.length;
+  $("gaps").replaceChildren(...gaps.map(c => el("li", null, c.control + ": " + c.detail)));
+}
+
+async function load() {
+  try {
+    const r = await fetch("/api/security", {cache: "no-store"});
+    if (!r.ok) throw new Error(r.status + " " + r.statusText);
+    render(await r.json());
+  } catch (e) {
+    $("err").textContent = "Couldn't reach the server: " + e.message;
+    $("err").style.display = "block";
+  }
+}
+
+$("refresh").onclick = load;
+$("download").onclick = () => {
+  if (!last) return;
+  const blob = new Blob([JSON.stringify(last, null, 2)], {type: "application/json"});
+  const a = el("a"); a.href = URL.createObjectURL(blob);
+  a.download = "ceiling-security-evidence-" + last.checked_at.slice(0, 10) + ".json";
+  a.click(); URL.revokeObjectURL(a.href);
+};
+load();
+setInterval(() => { if (!document.hidden) load(); }, 15000);
+</script>
+</body>
+</html>
