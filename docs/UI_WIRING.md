@@ -15,6 +15,7 @@
 | Reset | `POST /api/reset` | |
 | Connections → model key | `PUT /api/settings/llm-key {api_key}`, `GET /api/settings/llm-key` | Returns `{set, last4, fingerprint}` only |
 | Policies search | `GET /api/policies?q=P-001` | |
+| Security (new nav item, next to Rules & thresholds) | Link to `/security`, or render `GET /api/security` in a view | Each control: `status` (`ok`/`warn`/`fail`), `control`, `detail`, `proves`, `law`. See BACKEND_SPEC §9 |
 
 ## Prototype constants → `/api/state` fields
 
