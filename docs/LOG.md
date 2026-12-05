@@ -4,6 +4,31 @@ A running record of how the idea and design changed. Newest entries at the top. 
 
 ---
 
+## 5 Dec 2026: Insurer dashboard prototype
+
+- **Built [prototype/index.html](../prototype/index.html):** what Harbor's analyst Maya sees. It's a single self-contained file with no server, keys or network, so it works for the demo video even if the backend or wifi fails.
+- **Contents:**
+  - KPIs: premium at risk, late but present, late and gone
+  - bank-feed coverage
+  - trust vs required chart, plus a shortfall chart
+  - finding cards with a drawer showing proof rows, fingerprints and "AI summary (unverified)"
+  - approvals queue with S×R×I scores
+  - chat with the assistant (which proposes only)
+  - hash-chained audit log with Verify and a simulated admin edit
+  - kill switch
+  - connections page
+- **The story:** a Next-month stepper walks through Plan v2's Jan–Mar attacks: P-001 caught on day 3, the …9999 email blocked at 27, the $300 skims becoming a $900 pattern, the edited bordereau, and $2,100 at risk.
+- **Simulated:** all the data, the assistant's replies and the Gemini text. The ledger math, gateway bands (lane A's scores) and SHA-256 chain are computed in the page.
+- **Insurer coverage pass:** added the views a delegated-authority team works in:
+  - the premium flow waterfall per month (written → commission → net due → in trust → paid → outstanding)
+  - aged premium owed, split into in trust vs gone
+  - reporting compliance
+  - policy lookup
+  - binding authority terms and premium capacity used
+  - a finding workflow (acknowledge, resolve with a required note)
+  - a Rules & thresholds page for auditors
+  - an audit pack export
+
 ## 5 Dec 2026: Agent spec, chat panel, VPS
 
 - **Team discussion:** the agent needs a defined job and context, not a general-purpose chatbot. The product is a small insurer-side dashboard that Maya (Harbor) logs into. The agent lives in a chat on that dashboard and works through one case. It runs on a VPS.
