@@ -1,0 +1,9 @@
+archil
+pymongo
+fastapi
+uvicorn
+google-genai
+httpx
+python-dotenv
+cryptography
+pytest
