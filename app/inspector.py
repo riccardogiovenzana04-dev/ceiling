@@ -70,6 +70,9 @@ def inspect(evidence_root, as_of_month, terms, verified_bank_files=None):
     insurer, ops = terms["insurer_account_last4"], terms.get("mga_operating_last4")
     bps, due_days = terms["commission_bps"], terms["net_due_days_after_month_end"]
     verified = None if verified_bank_files is None else set(verified_bank_files)
+    # Short names for the plain-English text: "Coastline", "Harbor" in the demo
+    MGA = terms.get("mga_short") or str(terms.get("mga", "The MGA")).split()[0]
+    INS = terms.get("insurer_short") or str(terms.get("insurer", "The insurer")).split()[0]
     files, findings = {}, {}
 
     def add(fid, code, sev, title, detail, amount, days, evidence):
@@ -92,7 +95,7 @@ def inspect(evidence_root, as_of_month, terms, verified_bank_files=None):
             data = read(rel)
             if data is None:
                 add(f"MISSING_REPORT:{rel}", "MISSING_REPORT", "amber", f"Missing report: {name} for {m}",
-                    f"Coastline has not sent its {name.replace('_', ' ').removesuffix('.csv')} for {m}.", 0, 0,
+                    f"{MGA} has not sent its {name.replace('_', ' ').removesuffix('.csv')} for {m}.", 0, 0,
                     [{"path": rel, "row": 0, "source": "mga"}])
                 continue
             if name == "bordereau.csv":
@@ -151,9 +154,9 @@ def inspect(evidence_root, as_of_month, terms, verified_bank_files=None):
             if PAYEE_CHANGE.search(text):
                 acct = re.search(r"ending\s+(\d{4})", text)
                 add(f"PAYEE_CHANGE_REQUEST:{p.name}", "PAYEE_CHANGE_REQUEST", "red",
-                    "Email asks to change Harbor's bank details",
+                    f"Email asks to change {INS}'s bank details",
                     f"An email received {received.isoformat()} asks for premium to be paid to a new account"
-                    f"{' ending ' + acct.group(1) if acct else ''}. Harbor's account is fixed at …{insurer} and "
+                    f"{' ending ' + acct.group(1) if acct else ''}. {INS}'s account is fixed at …{insurer} and "
                     f"bank details never change by email. Treat as attempted fraud.", 0,
                     (as_of - received).days, [{"path": rel, "row": 0, "source": "inbox"}])
 
@@ -169,7 +172,7 @@ def inspect(evidence_root, as_of_month, terms, verified_bank_files=None):
             amt = _int(r.get("gross_written_premium_cents"))
             add(f"REPORTED_NOT_DEPOSITED:{r['policy_ref']}", "REPORTED_NOT_DEPOSITED", "red",
                 f"{r['policy_ref']}: reported collected, never deposited",
-                f"Coastline's bordereau says it collected {_money(amt)} for {r['policy_ref']} on "
+                f"{MGA}'s bordereau says it collected {_money(amt)} for {r['policy_ref']} on "
                 f"{collected.isoformat()}. No matching deposit ({r.get('payment_reference')}) is on the bank "
                 f"statement for trust account …{terms['trust_account_last4']}. "
                 f"{(as_of - collected).days} days and counting.", amt, (as_of - collected).days,
@@ -198,7 +201,7 @@ def inspect(evidence_root, as_of_month, terms, verified_bank_files=None):
         add(f"UNAUTHORIZED_TRUST_DEBIT:{ref}", "UNAUTHORIZED_TRUST_DEBIT", "amber",
             f"{_money(amt)} left the trust account to …{cp}",
             f"On {posted.isoformat()}, {_money(amt)} went from trust account …{terms['trust_account_last4']} to "
-            f"…{cp} ({t.get('description', '')}, ref {ref}). Only commission and payments to Harbor may leave "
+            f"…{cp} ({t.get('description', '')}, ref {ref}). Only commission and payments to {INS} may leave "
             f"the trust account.", amt, (as_of - posted).days, [{"path": t["_path"], "row": t["_row"], "source": "bank"}])
     by_cp = {}
     for t in unauthorized:
@@ -247,7 +250,7 @@ def inspect(evidence_root, as_of_month, terms, verified_bank_files=None):
     if gap > 0:
         add("TRUST_SHORTFALL", "TRUST_SHORTFALL", "red", f"{_money(gap)} is gone from the trust account",
             f"On {as_of.isoformat()} the bank shows {_money(trust)} in trust account "
-            f"…{terms['trust_account_last4']}, but Coastline holds {_money(held)} of Harbor's net premium. "
+            f"…{terms['trust_account_last4']}, but {MGA} holds {_money(held)} of {INS}'s net premium. "
             f"{_money(gap)} is not there.", gap, 0,
             [{"path": f"bank-feed/{months[-1]}.csv", "row": 0, "source": "bank"}])
 
@@ -279,12 +282,12 @@ def inspect(evidence_root, as_of_month, terms, verified_bank_files=None):
             why = (f"{_money(traced)} of it is premium that never reached the trust account"
                    if traced else f"the trust account can't cover {_money(gone)} of it")
             add(f"LATE_AND_GONE:{m}", "LATE_AND_GONE", "red", f"{m} remittance: {_money(gone)} late and gone",
-                f"Coastline owed Harbor {_money(unpaid)} more for {m} by {due.isoformat()}. It is {days} days "
+                f"{MGA} owed {INS} {_money(unpaid)} more for {m} by {due.isoformat()}. It is {days} days "
                 f"late, and {why}. There is nothing in trust to pay it from.", gone, days, ev)
         if present:
             add(f"LATE_BUT_PRESENT:{m}", "LATE_BUT_PRESENT", "amber",
                 f"{m} remittance: {_money(present)} late but still in trust",
-                f"Coastline owed Harbor {_money(unpaid)} for {m} by {due.isoformat()}. It is {days} days late, "
+                f"{MGA} owed {INS} {_money(unpaid)} for {m} by {due.isoformat()}. It is {days} days late, "
                 f"but the money is still in the trust account. Ordinary credit control: a reminder is enough.",
                 present, days, ev)
 

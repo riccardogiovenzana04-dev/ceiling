@@ -1,0 +1,10 @@
+{
+  "insurer": "Northwind Mutual",
+  "mga": "Bluewater Underwriting",
+  "commission_bps": 1200,
+  "net_due_days_after_month_end": 30,
+  "trust_account_last4": "2468",
+  "insurer_account_last4": "1357",
+  "mga_operating_last4": "5512",
+  "analyst": "Priya"
+}

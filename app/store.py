@@ -91,10 +91,16 @@ def verify_chain(program_id: str) -> dict:
     return {"ok": True, "checked": count}
 
 
+def _state_id() -> str:
+    # One run state per program: the demo keeps "current"; an import (CEILING_DATA_DIR) gets its own.
+    from .dataset import SOURCE, TERMS
+    return "current" if SOURCE == "demo" else f"current:{TERMS['tenant_id']}"
+
+
 def get_state() -> dict:
-    s = db.state.find_one({"_id": "current"})
+    s = db.state.find_one({"_id": _state_id()})
     return s or {}
 
 
 def set_state(**fields):
-    db.state.update_one({"_id": "current"}, {"$set": fields}, upsert=True)
+    db.state.update_one({"_id": _state_id()}, {"$set": fields}, upsert=True)
