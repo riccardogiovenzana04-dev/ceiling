@@ -59,6 +59,11 @@ def demo_js():
     return FileResponse(STATIC / "demo.js", media_type="application/javascript", headers={"Cache-Control": "no-store"})
 
 
+@app.get("/static/brand/ceiling-logo.png")
+def logo():
+    return FileResponse(STATIC / "brand" / "ceiling-logo.png", media_type="image/png")
+
+
 @app.get("/prototype")
 def prototype():
     """The earlier design prototype with live.js added. Kept for the team; not the demo."""
