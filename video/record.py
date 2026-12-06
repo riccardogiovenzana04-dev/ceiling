@@ -188,11 +188,16 @@ def main():
         tab.send("Page.enable")
         tab.send("Runtime.enable")
         tab.send("Emulation.setDeviceMetricsOverride", width=W, height=H, deviceScaleFactor=SCALE, mobile=False)
-        tab.send("Page.navigate", url=BASE + "/#inspect")
+        # Open on the logo: a white page, then the app's logo intro (/?intro=1), then step 1.
+        tab.send("Page.navigate", url="data:text/html,<body style='background:%23fff'>")
+        time.sleep(1.0)
+        tab.send("Page.startScreencast", format="jpeg", quality=88, maxWidth=int(W * SCALE), maxHeight=int(H * SCALE), everyNthFrame=1)
+        time.sleep(0.5)
+        nav = time.time()
+        tab.send("Page.navigate", url=BASE + "/?intro=1#inspect")
         tab.wait_js("document.querySelector('#runBtn')")
         tab.js(HELPERS)
-        time.sleep(1.2)
-        tab.send("Page.startScreencast", format="jpeg", quality=88, maxWidth=int(W * SCALE), maxHeight=int(H * SCALE), everyNthFrame=1)
+        time.sleep(max(0, nav + 6.2 - time.time()))  # intro plays 5.4 s, then a beat on step 1
         t0 = time.time()
         timeline = []
 
@@ -215,7 +220,7 @@ def main():
         text = lambda sel: tab.js(f"(document.querySelector({json.dumps(sel)})||{{}}).innerText||''")  # noqa: E731
 
         def s01(s):
-            C("move('.node.trust')"); at(s, dur["01"] * 0.55); C("move('.watch .vs')")
+            C("move('#d-money .trust')"); at(s, dur["01"] * 0.55); C("move('#d-money .ceil')")
         scene("01", s01)
 
         def s02(s):
@@ -245,7 +250,8 @@ def main():
 
         def s06(s):
             C("top()"); C("click('[data-step-go=\"attack\"]')"); time.sleep(1.4)
-            C("move('.hidden-note')"); at(s, dur["06"] * 0.55); C("show('.flow')"); C("move('.flow .step.block')")
+            C("move('#d-attack .gw')"); at(s, dur["06"] * 0.35)
+            C("move('.hidden-note')"); at(s, dur["06"] * 0.65); C("show('.flow')"); C("move('.flow .step.block')")
             check("BLOCKED" in text(".flow .step.block"), "email bank change blocked")
         scene("06", s06)
 
@@ -261,8 +267,9 @@ def main():
 
         def s08(s):
             C("top()"); C("click('[data-step-go=\"gateway\"]')"); time.sleep(1.2)
-            C("move('.formula .f:nth-child(1)')"); at(s, dur["08"] * 0.4); C("move('.cells span:nth-child(1)')")
-            at(s, dur["08"] * 0.6); C("move('.cells span:nth-child(6)')"); at(s, dur["08"] * 0.8); C("move('.mk.red .lab')")
+            C("move('#d-router .gwr')"); at(s, dur["08"] * 0.4)
+            C("move('.formula .f:nth-child(1)')"); at(s, dur["08"] * 0.55); C("move('.cells span:nth-child(1)')")
+            at(s, dur["08"] * 0.7); C("move('.cells span:nth-child(6)')"); at(s, dur["08"] * 0.85); C("move('.mk.red .lab')")
         scene("08", s08)
 
         def s09(s):

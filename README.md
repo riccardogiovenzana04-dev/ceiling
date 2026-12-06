@@ -1,6 +1,6 @@
 # Ceiling
 
-> ▶ **[Watch the 2:46 demo video](video/ceiling-demo.mp4)**, recorded from the live app (real Gemini, Archil sandbox and MongoDB Atlas). Narration script: [PDF](video/Ceiling-demo-script.pdf) · [text](docs/VIDEO_NARRATION.md)
+> ▶ **[Watch the 2:53 demo video](video/ceiling-demo.mp4)**, recorded from the live app (real Gemini, Archil sandbox and MongoDB Atlas). Narration script: [PDF](video/Ceiling-demo-script.pdf) · [text](docs/VIDEO_NARRATION.md)
 
 **Credit control tells an insurer its premium is late. Ceiling tells it whether the money is still there.**
 
