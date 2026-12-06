@@ -10,14 +10,16 @@ from datetime import datetime, timezone
 from bson import ObjectId
 
 from . import agent, evidence, gateway, keyvault, signing, store
-from .demo_data import MONTH_LABEL, MONTHS, TERMS, month_files
+from .dataset import MONTH_LABEL, MONTHS, NAMES, TERMS, month_files
 
 _lock = threading.Lock()
 TENANT = TERMS["tenant_id"]
+# What the agent sees: the program terms plus the resolved display names
+AGENT_TERMS = {**TERMS, "insurer_short": NAMES["insurer"], "mga_short": NAMES["mga"], "analyst": NAMES["analyst"]}
 DONE_NOTE = {
-    "send_reminder": "Simulated: reminder sent to Coastline. No money moves.",
-    "request_evidence": "Simulated: evidence request sent to Coastline. No money moves.",
-    "escalate": "Escalated to Harbor's delegated-authority team.",
+    "send_reminder": f"Simulated: reminder sent to {NAMES['mga']}. No money moves.",
+    "request_evidence": f"Simulated: evidence request sent to {NAMES['mga']}. No money moves.",
+    "escalate": f"Escalated to {NAMES['insurer']}'s delegated-authority team.",
     "mark_resolved": "Finding closed.",
 }
 
@@ -92,7 +94,8 @@ def raise_finding(pid: str, f: dict, month: str = ""):
 
 # ---------- proposals
 def _ctx(pid: str) -> dict:
-    return {"kill": bool(store.get_state().get("kill")), "finding_ids": {f["finding_id"] for f in open_findings(pid)}}
+    return {"kill": bool(store.get_state().get("kill")), "finding_ids": {f["finding_id"] for f in open_findings(pid)},
+            "names": NAMES}
 
 
 def submit_proposals(pid: str, proposals: list, model: str, month: str, source: str, dedupe: bool) -> list:
@@ -145,7 +148,7 @@ def _run(pid: str, month: str):
     label = MONTH_LABEL[month]
     store.append_event(pid, "month.start", "system", {"month": month})
     # 1. Coastline's reports and the bank's statement land on Archil; fingerprints go in the log
-    _stage(f"{label}: Coastline's reports and the bank feed arrive on Archil")
+    _stage(f"{label}: {NAMES['mga']}'s reports and the bank feed arrive on Archil")
     files = month_files(month)
     up = evidence.upload(pid, files)
     verified = list(store.get_state().get("verified_bank_files") or [])
@@ -168,7 +171,7 @@ def _run(pid: str, month: str):
 
     # 2. The inspector runs inside the Archil sandbox (read-only mount, no network)
     _stage(f"{label}: inspecting in the Archil sandbox (read-only, no network)")
-    result, where, note = evidence.run_inspector(pid, month, TERMS, verified)
+    result, where, note = evidence.run_inspector(pid, month, AGENT_TERMS, verified)
     store.set_state(inspector=where, inspector_note=note)
     store.append_event(pid, "inspector.run", "inspector",
                        {"month": month, "where": where, "note": note, "position": result["position"],
@@ -188,7 +191,7 @@ def _run(pid: str, month: str):
 
     # 3. The agent proposes, 4. the gateway decides each one
     _stage(f"{label}: the agent is reading the findings")
-    reply, model = agent.propose(open_findings(pid), _emails(pid), TERMS, api_key=key)
+    reply, model = agent.propose(open_findings(pid), _emails(pid), AGENT_TERMS, api_key=key)
     store.set_state(model=model, agent_message=reply["message"])
     for p in reply["proposals"]:
         _stage(f"{label}: the gateway is scoring '{p['action']}'")
@@ -242,7 +245,7 @@ def approve(proposal_id: str, approve_it: bool) -> dict:
 def chat(message: str) -> dict:
     pid = store.get_state()["program_id"]
     store.append_event(pid, "chat.message", "maya", {"message": message[:1000]})
-    reply, model = agent.propose(open_findings(pid), _emails(pid), TERMS, api_key=llm_key(), question=message)
+    reply, model = agent.propose(open_findings(pid), _emails(pid), AGENT_TERMS, api_key=llm_key(), question=message)
     store.append_event(pid, "chat.reply", "agent", {"message": reply["message"][:2000], "model": model})
     made = submit_proposals(pid, reply["proposals"], model, "", "chat", dedupe=False)
     return {"message": reply["message"], "model": model, "proposals": made,
@@ -296,13 +299,18 @@ def verify_evidence() -> dict:
 
 
 def tamper_demo() -> bool:
-    """Coastline quietly edits January's bordereau after submitting it: P-001 disappears."""
+    """The MGA quietly edits its first bordereau after submitting it: the first policy row disappears.
+    In the demo that's P-001 in January's bordereau."""
     pid = store.get_state()["program_id"]
-    rel = "reported/2026-01/bordereau.csv"
+    rel = f"reported/{MONTHS[0]}/bordereau.csv"
     data = evidence.read(pid, rel)
     if data is None:
         return False
-    edited = b"".join(line for line in data.splitlines(keepends=True) if not line.startswith(b"P-001,"))
-    evidence.write(pid, rel, edited)
-    store.append_event(pid, "demo.tamper", "system", {"file": rel, "note": "Demo: Coastline edits a submitted file."})
+    lines = data.splitlines(keepends=True)
+    if len(lines) < 2:
+        return False
+    removed = lines[1].split(b",", 1)[0].decode(errors="replace").strip()
+    evidence.write(pid, rel, b"".join(lines[:1] + lines[2:]))
+    store.append_event(pid, "demo.tamper", "system", {"file": rel, "policy_ref": removed, "month": MONTHS[0],
+                                                      "note": f"Demo: {NAMES['mga']} edits a submitted file."})
     return True

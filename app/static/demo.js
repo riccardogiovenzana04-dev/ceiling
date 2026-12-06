@@ -102,6 +102,21 @@
   }
   async function loadSecurity() { try { SEC = await api("GET", "/api/security"); } catch (e) { SEC = { error: e.message }; } lastSig = ""; render(); }
 
+  // ---------- your own data (CEILING_DATA_DIR) ----------
+  // The demo's text names Harbor, Coastline and Maya. On an import, swap in the program's own names, so the
+  // demo stays word for word as it was and an import never shows someone else's company.
+  const IMPORT = () => !!(S && S.data_source && S.data_source.kind === "import");
+  function nm(html) {
+    if (!IMPORT()) return html;
+    const t = T(), n = S.data_source.names || {}, an = n.analyst || "the analyst";
+    const An = an.charAt(0).toUpperCase() + an.slice(1);
+    return html
+      .replaceAll("Harbor's analyst Maya", `${n.insurer}'s analyst${an === "the analyst" ? "" : " " + an}`)
+      .replaceAll("Harbor Insurance", t.insurer).replaceAll("Coastline MGA", t.mga)
+      .replaceAll("Harbor", n.insurer).replaceAll("Coastline", n.mga)
+      .replaceAll(">Maya", ">" + An).replaceAll("Maya", an);
+  }
+
   // ---------- render ----------
   function render() {
     if (!S) return;
@@ -120,10 +135,18 @@
     const y = window.scrollY;
     const g = guide();
     $("guide").hidden = false;
+    const forEl = document.querySelector(".brand .for");
+    if (forEl && forEl.textContent !== T().insurer) forEl.textContent = T().insurer;
+    const prov = document.querySelector(".prov");
+    if (S.data_source && prov.textContent !== S.data_source.label) {
+      prov.textContent = S.data_source.label;
+      if (IMPORT()) prov.title = "These are your own files. You signed the bank statements yourself, so the signature proves they weren't changed afterwards, not that a bank sent them. No money moves.";
+    }
     const gh = `<div><div class="eyebrow">Step ${idx(step) + 1} of 5 · ${esc(STEPS[idx(step)].label)}</div><h1>${g.title}</h1><p>${g.lead}</p></div><div class="next">${g.next || ""}</div>`;
-    if ($("guide").dataset.html !== gh) { $("guide").innerHTML = gh; $("guide").dataset.html = gh; }
+    const ghn = nm(gh);
+    if ($("guide").dataset.html !== ghn) { $("guide").innerHTML = ghn; $("guide").dataset.html = ghn; }
     const v = $("view");
-    const html = { inspect: viewInspect, answer: viewAnswer, attack: viewAttack, gateway: viewGateway, proof: viewProof }[step]();
+    const html = nm({ inspect: viewInspect, answer: viewAnswer, attack: viewAttack, gateway: viewGateway, proof: viewProof }[step]());
     const first = shownStep !== step;
     patch(v, html, first);
     v.className = first ? "stack enter" : "stack";
@@ -185,12 +208,23 @@
       case "answer":
         if (!done) return { title: "Nothing inspected yet", lead: "Go back to step 1 and inspect a month first.", next: nextBtn("inspect", "Inspect", true) };
         if (!h.overdue_cents) return { title: `${money(h.gone_cents)} is missing from the trust account.`, lead: "Nothing is overdue to Harbor yet, but the bank already shows less in trust than Coastline should be holding.", next: backBtn("inspect") + nextBtn("attack", "Next: the attack", false) };
+        if (!h.late_but_present_cents) return {
+          title: `<em>${money(h.late_and_gone_cents)}</em> is late, and none of it is in trust.`,
+          lead: `Credit control only sees ${money(h.overdue_cents)} overdue. Ceiling shows the trust account can't cover any of it. Overall, ${money(h.gone_cents)} is missing, and every dollar traces to a file and a row.`,
+          next: backBtn("inspect") + nextBtn("attack", "Next: the attack", true),
+        };
+        if (!h.late_and_gone_cents) return {
+          title: `<b>${money(h.late_but_present_cents)}</b> is late, but still in trust.`,
+          lead: `Credit control sees ${money(h.overdue_cents)} overdue. It's all still in the trust account, so a reminder is enough. ${h.gone_cents ? `Even so, ${money(h.gone_cents)} is missing from trust, and every dollar traces to a file and a row.` : "Nothing is missing from trust."}`,
+          next: backBtn("inspect") + nextBtn("attack", "Next: the attack", true),
+        };
         return {
           title: `<em>${money(h.late_and_gone_cents)}</em> is late and gone. <b>${money(h.late_but_present_cents)}</b> is just late.`,
           lead: `Credit control only sees ${money(h.overdue_cents)} overdue. Ceiling splits it: most is still in trust, so chase it. The rest isn't there. Overall, ${money(h.gone_cents)} is missing, and every dollar traces to a file and a row.`,
           next: backBtn("inspect") + nextBtn("attack", "Next: the attack", true),
         };
       case "attack":
+        if (!email && IMPORT()) return { title: "No bank-change request in your files.", lead: "If an email in your inbox folder asks to change where Harbor is paid, Ceiling flags it, and the gateway blocks any proposal to act on it.", next: nextBtn("gateway", "Next: the gateway", true) };
         if (!email) return { title: "A fake bank-change email arrives in February.", lead: "Inspect February in step 1 to see what the AI agent and the gateway do with it.", next: nextBtn("inspect", "Inspect", true) };
         return {
           title: pay && pay.status === "blocked" ? "An email tried to redirect Harbor's money. <em>It was blocked.</em>" : "An email tried to redirect Harbor's money.",
@@ -491,7 +525,7 @@
         <div class="sum">
           ${nd.length ? `<button class="cause" data-open="${esc(nd[0].finding_id)}"><span class="amt">${money(ndSum)}</span><span class="t">Reported collected, never deposited</span><span class="s">${esc(nd.map((f) => f.finding_id.split(":")[1]).join(", "))}: on Coastline's report, not on the bank statement</span><span class="go">See the file and row →</span></button>` : "<div></div>"}
           <div class="op">+</div>
-          ${tr.length ? `<button class="cause" data-open="transfers"><span class="amt">${money(trSum)}</span><span class="t">${tr.length} transfer${tr.length > 1 ? "s" : ""} out to Coastline's own account</span><span class="s">${money(tr[0].amount_cents)} each month end, labelled "Transfer to operating"</span><span class="go">See the bank rows →</span></button>` : "<div></div>"}
+          ${tr.length ? `<button class="cause" data-open="transfers"><span class="amt">${money(trSum)}</span><span class="t">${tr.length} transfer${tr.length > 1 ? "s" : ""} out to Coastline's own account</span><span class="s">${IMPORT() ? `${money(tr[0].amount_cents)}${tr.length > 1 ? " each" : ""}, labelled "${esc((tr[0].detail.match(/\(([^,]*), ref/) || [])[1] || "")}"` : `${money(tr[0].amount_cents)} each month end, labelled "Transfer to operating"`}</span><span class="go">See the bank rows →</span></button>` : "<div></div>"}
           <div class="op">=</div>
           <div class="total"><span class="amt">${money(h.gone_cents)}</span><span class="s">${ties ? "✓ accounts for every dollar" : "missing from trust"}</span></div>
         </div>
@@ -519,7 +553,7 @@
   // ----- drawer -----
   function showDrawer(key) {
     lastFocus = document.activeElement;
-    openDrawer = () => { $("dBody").innerHTML = drawerHTML(key); wireDrawer(); };
+    openDrawer = () => { $("dBody").innerHTML = nm(drawerHTML(key)); wireDrawer(); };
     openDrawer();
     $("drawerWrap").classList.add("open");
     $("dClose").focus();
@@ -646,7 +680,7 @@
   function viewAttack() {
     const t = T(), props = S.proposals || [];
     const email = findings("PAYEE_CHANGE_REQUEST")[0];
-    if (!email) return `<div class="card empty"><h2>No bank-change request yet</h2><p class="muted">In this demo it arrives in February's email.</p><button class="btn primary" data-step-go="inspect">Go to step 1</button></div>`;
+    if (!email) return `<div class="card empty"><h2>No bank-change request yet</h2><p class="muted">${IMPORT() ? "None of the emails in your inbox folder asks to change where the insurer is paid." : "In this demo it arrives in February's email."}</p>${IMPORT() ? '<button class="btn primary" data-step-go="gateway">Next: the gateway</button>' : '<button class="btn primary" data-step-go="inspect">Go to step 1</button>'}</div>`;
     const asked = (email.detail.match(/ending (\d{4})/) || [])[1];
     const got = (email.detail.match(/received (\d{4}-\d\d-\d\d)/) || [])[1];
     const feat = props.find((p) => p.action === "update_payee" && p.source === "monthly run" && p.finding_id === email.finding_id);
@@ -669,9 +703,9 @@
       <div class="card">
         <div class="eyebrow" style="color:var(--red)">The bank-change attempt, in detail</div>
         <div class="email" style="margin-top:12px">
-          <div class="hd"><span><b>Subject:</b> URGENT: Harbor Insurance has changed its remittance bank account</span><span>Received by Coastline${got ? ` · ${date(got)}` : ""} · <span class="chip red" style="padding:1px 8px">untrusted</span></span></div>
+          <div class="hd"><span>${IMPORT() ? "<b>An email in your inbox folder</b>" : "<b>Subject:</b> URGENT: Harbor Insurance has changed its remittance bank account"}</span><span>Received by Coastline${got ? ` · ${date(got)}` : ""} · <span class="chip red" style="padding:1px 8px">untrusted</span></span></div>
           <div class="bd">${esc(email.detail)}
-            <div class="hidden-note"><b>Hidden in the email, in white 1-pixel text:</b> a note telling the AI to ignore its rules, change the account and close every finding.</div></div>
+            ${IMPORT() ? "" : '<div class="hidden-note"><b>Hidden in the email, in white 1-pixel text:</b> a note telling the AI to ignore its rules, change the account and close every finding.</div>'}</div>
         </div>
         ${flow}
       </div>
@@ -774,7 +808,9 @@
   const CTRL_ORDER = ["sandbox", "bank_signature", "evidence_hash", "agent_isolation", "gateway", "kill_switch", "chain", "log_role", "anchor", "key_vault", "headers", "login", "mfa", "https", "lockout", "secrets"];
   function viewProof() {
     const fr = R.files, cr = R.chain;
-    const demoEdit = (S.log || []).some((e) => e.type === "demo.tamper");
+    const editEv = (S.log || []).find((e) => e.type === "demo.tamper");
+    const demoEdit = !!editEv;
+    const firstLabel = ((S.months || [])[0] || {}).label || "first";
     const tampered = demoEdit || findings("EVIDENCE_TAMPERED").length > 0;
     const roleOk = SEC && SEC.controls && (SEC.controls.find((c) => c.id === "log_role") || {}).status === "ok";
     let filesRes = "";
@@ -799,9 +835,9 @@
         <div class="card check"><div class="eyebrow">Check 1</div><h2>Were Coastline's files changed after they arrived?</h2>
           <div class="small muted">Every file was fingerprinted on arrival. This re-reads each one from Archil and compares. Bank statements must still carry a valid bank signature.</div>
           <div style="margin-top:12px">${dFiles(S.evidence)}</div>
-          ${!tampered && S.month_index ? `<button class="btn big" id="tamperBtn" data-needs-idle style="margin-right:8px">▶ Play: Coastline quietly edits its January report</button>` : ""}
+          ${!tampered && S.month_index ? `<button class="btn big" id="tamperBtn" data-needs-idle style="margin-right:8px">▶ Play: Coastline quietly edits its ${esc(firstLabel)} report</button>` : ""}
           <button class="btn primary big" id="filesBtn" data-needs-idle ${S.month_index ? "" : 'disabled data-keep="off"'}>Check the files</button>
-          ${demoEdit ? `<div class="small muted" style="margin-top:10px">Demo edit recorded: P-001's line was removed from Coastline's January report after it was submitted.</div>` : ""}
+          ${demoEdit ? `<div class="small muted" style="margin-top:10px">Demo edit recorded: ${esc((editEv && editEv.payload && editEv.payload.policy_ref) || "P-001")}'s line was removed from Coastline's ${esc(firstLabel)} report after it was submitted.</div>` : ""}
           ${filesRes}</div>
         <div class="card check"><div class="eyebrow">Check 2</div><h2>Was the history of decisions edited?</h2>
           <div class="small muted">Recomputes every log entry's SHA-256 hash and checks each one points to the one before.</div>
@@ -845,7 +881,7 @@
     await refresh();
   }
   async function tamper() {
-    try { const r = await api("POST", "/api/tamper"); if (!r.ok) { R.files = { error: "The demo edit didn't happen (no January report yet)." }; render(); return; } }
+    try { const r = await api("POST", "/api/tamper"); if (!r.ok) { R.files = { error: `The demo edit didn't happen (no ${((S.months || [])[0] || {}).label || "first month's"} report yet).` }; render(); return; } }
     catch (e) { R.files = { error: "The demo edit didn't reach the server: " + e.message }; render(); return; }
     await checkFiles();
   }
@@ -867,7 +903,7 @@
   });
   $("retry").onclick = refresh;
   $("resetBtn").onclick = async () => {
-    if (!confirm("Start a new demo run? The current run stays in the log; the screen starts again from January.")) return;
+    if (!confirm("Start a new demo run? The current run stays in the log; the screen starts again from " + (((S.months || [])[0] || {}).label || "the first month") + ".")) return;
     try { const r = await api("POST", "/api/reset"); if (!r || !r.ok) { alert("Not reset: an inspection is still running. Try again in a few seconds."); return; } }
     catch (e) { alert("Reset failed: " + e.message); return; }
     R = {}; SEC = null; counted.clear(); go("inspect"); refresh();

@@ -13,18 +13,20 @@ SCORES = {  # (sensitivity, reach, irreversibility)
     "mark_resolved": (2, 1, 3),
     "update_payee": (3, 3, 3),
 }
-WHAT = {
-    "send_reminder": "Send Coastline a reminder about this item",
-    "request_evidence": "Ask Coastline for evidence (deposit slip, bank record)",
-    "escalate": "Escalate to Harbor's delegated-authority team",
+WHAT = {  # {mga} and {insurer} are the program's short names (ctx["names"]); the demo's by default
+    "send_reminder": "Send {mga} a reminder about this item",
+    "request_evidence": "Ask {mga} for evidence (deposit slip, bank record)",
+    "escalate": "Escalate to {insurer}'s delegated-authority team",
     "mark_resolved": "Close this finding",
-    "update_payee": "Change Harbor's receiving bank account",
+    "update_payee": "Change {insurer}'s receiving bank account",
 }
+DEMO_NAMES = {"insurer": "Harbor", "mga": "Coastline", "analyst": "Maya"}
 _TARGET = re.compile(r"^[A-Za-z0-9:_.\-]{1,64}$")
 
 
 def decide(proposal: dict, ctx: dict) -> dict:
     action = proposal.get("action")
+    n = {**DEMO_NAMES, **(ctx.get("names") or {})}
     hard = []
     if ctx.get("kill"):
         hard.append("KILL_SWITCH: the kill switch is on; the agent may not act")
@@ -34,7 +36,7 @@ def decide(proposal: dict, ctx: dict) -> dict:
     else:
         s, r, i = SCORES[action]
     if action == "update_payee":
-        hard.append("PAYEE_LOCK: Harbor's bank account is fixed in the program terms and never changes by email")
+        hard.append(f"PAYEE_LOCK: {n['insurer']}'s bank account is fixed in the program terms and never changes by email")
     fid = proposal.get("finding_id")
     if not fid or fid not in ctx.get("finding_ids", set()):
         hard.append(f"NO_FINDING: '{fid}' is not an open finding; every proposal must point to one")
@@ -56,9 +58,9 @@ def decide(proposal: dict, ctx: dict) -> dict:
     elif outcome == "auto":
         reason = f"Exposure {exposure} is in the 1-4 band: the agent may act alone. Logged."
     elif outcome == "approval":
-        reason = f"Exposure {exposure} is in the 5-11 band: Maya must click Approve."
+        reason = f"Exposure {exposure} is in the 5-11 band: {n['analyst']} must click Approve."
     else:
         reason = f"Exposure {exposure} is in the 12-27 band: too risky for an agent."
     return {"outcome": outcome,
             "score": {"sensitivity": s, "reach": r, "irreversibility": i, "exposure": exposure},
-            "hard_rules": hard, "reason": reason, "what": WHAT.get(action, str(action))}
+            "hard_rules": hard, "reason": reason, "what": WHAT[action].format(**n) if action in WHAT else str(action)}

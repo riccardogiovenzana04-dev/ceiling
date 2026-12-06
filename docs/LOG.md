@@ -4,6 +4,14 @@ A running record of how the idea and design changed. Newest entries at the top. 
 
 ---
 
+## 6 Dec 2026: Your own data
+
+- **Import folders (`CEILING_DATA_DIR`):** Ceiling can now inspect an MGA's real reports and trust-account statements as CSV files, in the same format as the demo. Spec: BACKEND_SPEC §2b. Guide: [IMPORT.md](IMPORT.md).
+- **Bank signatures on imports are self-signed**. With no bank connection, the user signs their own statements, and every page says "self-signed for testing, not from the bank". The alternative, accepting unsigned statements, was rejected because it weakens the product's main claim.
+- **Names come from the program terms.** The demo's text is unchanged word for word. On an import, the inspector, gateway, agent prompt and dashboard use the program's own names.
+- **Each program keeps its own run state**, so the demo and an import don't overwrite each other.
+- Tests: 20 new (offline). 132 pass.
+
 ## 5 Dec 2026: Demo video
 
 - **Added (PR #20):** the 2:53 narrated demo video ([video/ceiling-demo.mp4](../video/ceiling-demo.mp4)), its script as PDF, and the recording and voice-over tooling in [video/](../video/). The script and narration text are in [DEMO_SCRIPT.md](DEMO_SCRIPT.md) and [VIDEO_NARRATION.md](VIDEO_NARRATION.md).
