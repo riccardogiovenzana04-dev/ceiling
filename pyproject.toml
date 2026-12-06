@@ -1,0 +1,20 @@
+# Packages only the reusable safety layer, bounded_agency. Ceiling itself runs from requirements.txt.
+#   pip install "git+https://github.com/riccardogiovenzana04-dev/ceiling.git"
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bounded-agency"
+version = "0.1.0"
+description = "Safety outside the model: score every action an AI agent proposes, decide in plain code, log it in a hash chain."
+readme = "bounded_agency/README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.urls]
+Source = "https://github.com/riccardogiovenzana04-dev/ceiling"
+Paper = "https://github.com/riccardogiovenzana04-dev/ceiling/blob/main/docs/paper/When-the-Guardrails-Come-Off.pdf"
+
+[tool.setuptools]
+packages = ["bounded_agency"]

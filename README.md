@@ -51,6 +51,8 @@ From Riccardo Aleinikov Giovenzana's paper *["When the Guardrails Come Off"](doc
 
 **Hard rules block whatever the score:** kill switch on, any change to the insurer's bank account, an unknown action, a proposal that doesn't point to a real finding, or a target that looks like an account number.
 
+**Use it in your own agent.** The gateway, the hash-chained log and the kill switch are a separate package with no dependencies, [bounded_agency](bounded_agency/README.md). Ceiling runs on it. `pip install "git+https://github.com/riccardogiovenzana04-dev/ceiling.git"`, or try `python3 examples/guarded_agent.py`: an expense agent fooled by an email, and the rules holding anyway.
+
 **The log can only grow.** The app's MongoDB login can **add** log entries but never edit or delete them, which is enforced by an Atlas custom role. A separate **read-only** login verifies the chain. We call the log **tamper-evident**, not immutable: an Atlas administrator could still edit data, and "Verify chain" would show exactly where.
 
 ## The demo (Jan–Mar 2026, synthetic data)
