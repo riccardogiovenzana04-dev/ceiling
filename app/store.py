@@ -16,9 +16,23 @@ from pymongo import ASCENDING, DESCENDING, MongoClient
 
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
 
+def _uri(name: str) -> str:
+    """A connection string from .env, or "" if it's missing or still the placeholder."""
+    v = os.environ.get(name, "").strip()
+    return v if v.startswith(("mongodb://", "mongodb+srv://")) else ""
+
+
+_gateway_uri = _uri("MONGODB_URI")
+if not _gateway_uri:
+    raise SystemExit(
+        "\nCeiling needs a MongoDB database, and MONGODB_URI in .env is empty or still the placeholder.\n"
+        "  Quickest: create a free cluster at https://cloud.mongodb.com, add a database user,\n"
+        "  and paste its connection string (mongodb+srv://...) into .env as MONGODB_URI.\n"
+        "  See 'Run it yourself' in README.md.\n")
 DB_NAME = os.environ.get("MONGODB_DB", "ceiling_demo")
-_gateway = MongoClient(os.environ["MONGODB_URI"], serverSelectionTimeoutMS=15000, tz_aware=True)
-_watcher_uri = os.environ.get("MONGODB_URI_WATCHER") or os.environ["MONGODB_URI"]
+_gateway = MongoClient(_gateway_uri, serverSelectionTimeoutMS=15000, tz_aware=True)
+# One login is enough to try it. With only MONGODB_URI, the read-only side reuses it, and the Security page says so.
+_watcher_uri = _uri("MONGODB_URI_WATCHER") or _gateway_uri
 _watcher = MongoClient(_watcher_uri, serverSelectionTimeoutMS=15000, tz_aware=True)
 
 db = _gateway[DB_NAME]  # gateway: insert-only on audit_events
