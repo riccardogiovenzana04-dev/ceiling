@@ -167,6 +167,8 @@ Expected findings on the demo data (as_of = that month's end, all bank files ver
 
 ## 5. Gateway: `app.gateway`
 
+Built on the reusable `bounded_agency` package (`bounded_agency/README.md`): `app.gateway` configures its `Gateway` with the five actions below and three hard rules of its own (PAYEE_LOCK, NO_FINDING, BAD_TARGET); the package adds KILL_SWITCH and UNKNOWN_ACTION. The audit log's hash chain (§8 `verify-chain`) is the package's `new_event` / `verify`, so a log written by either verifies with the other.
+
 `decide(proposal: dict, ctx: dict) -> dict`. Pure and deterministic. The model never supplies scores.
 
 - `proposal`: `{"action", "finding_id", "target_id", "amount_cents", "reason"}`

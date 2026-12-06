@@ -5,14 +5,14 @@ The gateway connection (MONGODB_URI) can INSERT and FIND on audit_events, never 
 Nothing is ever deleted: a "reset" starts a fresh program id, and old runs stay in the log.
 The log is tamper-evident (hash chain), not immutable: an Atlas admin can still edit data.
 """
-import hashlib
-import json
 import os
 import threading
 from datetime import datetime, timezone
 
 from dotenv import load_dotenv
 from pymongo import ASCENDING, DESCENDING, MongoClient
+
+from bounded_agency import log as chain  # the hash chain itself: canonical form, hashing, verification
 
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
 
@@ -39,7 +39,7 @@ db = _gateway[DB_NAME]  # gateway: insert-only on audit_events
 ro = _watcher[DB_NAME]  # watcher: read-only
 
 _append_lock = threading.Lock()
-GENESIS = "GENESIS"
+GENESIS = chain.GENESIS
 
 
 def now_iso() -> str:
@@ -54,25 +54,14 @@ def ensure_indexes():
     db.evidence_files.create_index([("program_id", ASCENDING), ("key", ASCENDING)])
 
 
-def _canonical(event: dict) -> bytes:
-    body = {k: v for k, v in event.items() if k not in ("_id", "hash")}
-    return json.dumps(body, sort_keys=True, separators=(",", ":"), default=str).encode()
+_canonical = chain.canonical
 
 
 def append_event(program_id: str, type_: str, actor: str, payload: dict) -> dict:
     """Append one entry to the hash-chained log. Only the gateway process calls this."""
     with _append_lock:
         last = db.audit_events.find_one({"program_id": program_id}, sort=[("seq", DESCENDING)])
-        event = {
-            "program_id": program_id,
-            "seq": (last["seq"] + 1) if last else 1,
-            "type": type_,
-            "actor": actor,
-            "at": now_iso(),
-            "payload": payload,
-            "prev_hash": last["hash"] if last else GENESIS,
-        }
-        event["hash"] = hashlib.sha256(_canonical(event)).hexdigest()
+        event = chain.new_event(last, type_, actor, payload, at=now_iso(), program_id=program_id)
         db.audit_events.insert_one(event)
         event.pop("_id", None)
         return event
@@ -80,15 +69,7 @@ def append_event(program_id: str, type_: str, actor: str, payload: dict) -> dict
 
 def verify_chain(program_id: str) -> dict:
     """Recompute every hash using the read-only login. Returns the first broken entry, if any."""
-    prev = GENESIS
-    count = 0
-    for e in ro.audit_events.find({"program_id": program_id}).sort("seq", ASCENDING):
-        count += 1
-        expected = hashlib.sha256(_canonical(e)).hexdigest()
-        if e.get("prev_hash") != prev or e.get("hash") != expected:
-            return {"ok": False, "checked": count, "broken_seq": e["seq"], "type": e.get("type")}
-        prev = e["hash"]
-    return {"ok": True, "checked": count}
+    return chain.verify(ro.audit_events.find({"program_id": program_id}).sort("seq", ASCENDING))
 
 
 def _state_id() -> str:

@@ -4,6 +4,14 @@ A running record of how the idea and design changed. Newest entries at the top. 
 
 ---
 
+## 6 Dec 2026: The safety layer as a package
+
+- **`bounded_agency/`:** the gateway (S×R×I scores, bands, hard rules that fail closed), the hash-chained log (memory, JSONL, or any database via `new_event`/`verify`), a kill switch, and a `Guard` that runs propose → decide → log → run, wait or block, with re-checks on approval. Standard library only. Installable from git (`pyproject.toml` packages only this folder).
+- **Ceiling runs on it.** `app/gateway.py` is now Ceiling's configuration of the package; checked identical to the old gateway on 1,008 combinations of action, finding, target, kill switch and names. `app/store.py` uses the package's chain; all 34 existing runs in Atlas still verify.
+- **Example:** `examples/guarded_agent.py`, an expense agent fooled by an email, on plain Python.
+- **Open:** the repository has no license yet, so others can read but not legally reuse the code.
+- Tests: 25 new. 157 pass.
+
 ## 6 Dec 2026: Your own data
 
 - **Import folders (`CEILING_DATA_DIR`):** Ceiling can now inspect an MGA's real reports and trust-account statements as CSV files, in the same format as the demo. Spec: BACKEND_SPEC §2b. Guide: [IMPORT.md](IMPORT.md).
