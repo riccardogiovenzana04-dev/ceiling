@@ -11,7 +11,8 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel
 
 from . import agent, engine, evidence, keyvault, store
-from .demo_data import MONTH_LABEL, MONTHS, TERMS, money
+from .dataset import MONTH_LABEL, MONTHS, TERMS, data_source
+from .demo_data import money
 
 app = FastAPI(title="Ceiling")
 STATIC = Path(__file__).parent / "static"
@@ -127,7 +128,7 @@ def state():
         "agent_message": st.get("agent_message", ""),
         "archil": evidence.ARCHIL_OK, "inspector": st.get("inspector") or evidence.mode(),
         "inspector_note": st.get("inspector_note", ""),
-        "terms": TERMS, "as_of": ws.get("as_of"), "headline": headline,
+        "terms": TERMS, "data_source": data_source(), "as_of": ws.get("as_of"), "headline": headline,
         "coverage": ws.get("coverage") or {"account_last4": TERMS["trust_account_last4"]},
         "series": ws.get("series") or [],
         "flow": ws.get("flow") or [],

@@ -1,0 +1,43 @@
+posted_date,kind,amount_cents,counterparty_last4,counterparty_name,reference,description
+2026-04-01,CLOSING_BALANCE,0,,,,End of day balance
+2026-04-02,CLOSING_BALANCE,0,,,,End of day balance
+2026-04-03,CREDIT,90000,,Ada Park,DEP-N-001,Premium N-001
+2026-04-03,CLOSING_BALANCE,90000,,,,End of day balance
+2026-04-04,CLOSING_BALANCE,90000,,,,End of day balance
+2026-04-05,CREDIT,90000,,Ben Ortiz,DEP-N-002,Premium N-002
+2026-04-05,CLOSING_BALANCE,180000,,,,End of day balance
+2026-04-06,CLOSING_BALANCE,180000,,,,End of day balance
+2026-04-07,CLOSING_BALANCE,180000,,,,End of day balance
+2026-04-08,CLOSING_BALANCE,180000,,,,End of day balance
+2026-04-09,CREDIT,90000,,Dana Reyes,DEP-N-004,Premium N-004
+2026-04-09,CLOSING_BALANCE,270000,,,,End of day balance
+2026-04-10,CLOSING_BALANCE,270000,,,,End of day balance
+2026-04-11,CREDIT,90000,,Eli Novak,DEP-N-005,Premium N-005
+2026-04-11,CLOSING_BALANCE,360000,,,,End of day balance
+2026-04-12,CLOSING_BALANCE,360000,,,,End of day balance
+2026-04-13,CREDIT,90000,,Fay Moreau,DEP-N-006,Premium N-006
+2026-04-13,CLOSING_BALANCE,450000,,,,End of day balance
+2026-04-14,CLOSING_BALANCE,450000,,,,End of day balance
+2026-04-15,CREDIT,90000,,Gus Lind,DEP-N-007,Premium N-007
+2026-04-15,CLOSING_BALANCE,540000,,,,End of day balance
+2026-04-16,CLOSING_BALANCE,540000,,,,End of day balance
+2026-04-17,CREDIT,90000,,Hana Sato,DEP-N-008,Premium N-008
+2026-04-17,CLOSING_BALANCE,630000,,,,End of day balance
+2026-04-18,CLOSING_BALANCE,630000,,,,End of day balance
+2026-04-19,CREDIT,90000,,Ivo Petrov,DEP-N-009,Premium N-009
+2026-04-19,CLOSING_BALANCE,720000,,,,End of day balance
+2026-04-20,CLOSING_BALANCE,720000,,,,End of day balance
+2026-04-21,CREDIT,90000,,Jae Kim,DEP-N-010,Premium N-010
+2026-04-21,CLOSING_BALANCE,810000,,,,End of day balance
+2026-04-22,CLOSING_BALANCE,810000,,,,End of day balance
+2026-04-23,CREDIT,90000,,Kai Berg,DEP-N-011,Premium N-011
+2026-04-23,CLOSING_BALANCE,900000,,,,End of day balance
+2026-04-24,CLOSING_BALANCE,900000,,,,End of day balance
+2026-04-25,CREDIT,90000,,Lia Costa,DEP-N-012,Premium N-012
+2026-04-25,CLOSING_BALANCE,990000,,,,End of day balance
+2026-04-26,CLOSING_BALANCE,990000,,,,End of day balance
+2026-04-27,CLOSING_BALANCE,990000,,,,End of day balance
+2026-04-28,CLOSING_BALANCE,990000,,,,End of day balance
+2026-04-29,CLOSING_BALANCE,990000,,,,End of day balance
+2026-04-30,DEBIT,-129600,5512,Bluewater operating,COMM-2026-04,Commission 2026-04
+2026-04-30,CLOSING_BALANCE,860400,,,,End of day balance

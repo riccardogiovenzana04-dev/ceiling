@@ -243,7 +243,7 @@ def _env_perms() -> str | None:
 
 def gather_facts(request) -> dict:
     from . import agent, keyvault, store
-    from .demo_data import TERMS
+    from .dataset import TERMS
     st = store.get_state()
     pid = st.get("program_id", "")
     files = list(store.ro.evidence_files.find({"program_id": pid}, {"key": 1, "bank_signature_ok": 1}))

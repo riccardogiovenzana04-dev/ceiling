@@ -59,6 +59,29 @@ Resulting month-end numbers, which tests should check:
 | 2026-02-28 | 8,040,000 | 1,206,000 | 6,834,000 | 13,488,000 | 13,668,000 | **180,000** |
 | 2026-03-31 | 7,920,000 | 1,188,000 | 6,732,000 | 13,458,000 | 13,668,000 | **210,000** |
 
+## 2b. Your own data: `app.dataset`
+
+The app reads its program from `app.dataset`, never from `app.demo_data` directly. `app.dataset` exposes `TERMS`, `MONTHS`, `MONTH_LABEL`, `month_files(month)`, `NAMES` and `SOURCE`.
+
+- **No `CEILING_DATA_DIR`** (the default): the built-in demo above. `SOURCE == "demo"`, and everything is byte-identical to `app.demo_data`.
+- **`CEILING_DATA_DIR=<folder>`:** an import. `SOURCE == "import"`. The folder holds the same files as §2, in the same layout, plus `terms.json`:
+
+```
+<folder>/terms.json
+<folder>/reported/YYYY-MM/bordereau.csv, account_current.csv, remittance_advice.csv
+<folder>/bank-feed/YYYY-MM.csv and YYYY-MM.csv.sig
+<folder>/inbox/YYYY-MM-DD_<anything>.eml          (optional)
+```
+
+- **`terms.json`** has the §1 keys. Required: `insurer`, `mga`, `commission_bps`, `net_due_days_after_month_end`, `trust_account_last4`, `insurer_account_last4`. Optional: `mga_operating_last4`, `tenant_id` (default: the insurer name, lowercased, letters and digits only), and the display names `insurer_short`, `mga_short`, `analyst`.
+- **`MONTHS`** are the `YYYY-MM` folders under `reported/` plus the months of `bank-feed/*.csv`, sorted. **`MONTH_LABEL`** is the month name, with the year added when the months span more than one year.
+- **`month_files(month)`** returns every file in `reported/<month>/`, `bank-feed/<month>.csv` and its `.sig`, and every `inbox/*.eml` whose name starts with `<month>`. Keys are relative paths, as in §2.
+- **`NAMES`** = `{"insurer", "mga", "analyst"}` for on-screen text: `insurer_short`/`mga_short` if given, else the first word of `insurer`/`mga`; `analyst` if given, else `"Maya"` in the demo and `"the analyst"` in an import. Demo: Harbor, Coastline, Maya.
+- **`check(folder) -> (errors, warnings)`** lists problems in plain English. Errors stop the app from starting: a missing or invalid `terms.json`, no months, a missing report file, a missing required column, a non-integer amount, a date that isn't `YYYY-MM-DD`. Warnings don't: a bank statement whose signature doesn't verify with the current `BANK_FEED_KEY` (the inspector flags it, as in §4), a missing `.sig`, days without a `CLOSING_BALANCE`.
+- **Signatures in an import are the user's own.** There's no bank connection, so whoever imports signs the statements with `scripts/sign_bank_statements.py` (the §3 key). The signature then proves only that the file wasn't changed after signing, not that a bank sent it. So in an import, `/api/state` → `data_source.label` says "self-signed for testing, not from the bank", and the dashboard shows it in the header.
+- **`/api/state` → `data_source`** = `{"kind": "demo" | "import", "label": str, "names": NAMES}`.
+- The **tamper demo** (`POST /api/tamper`) removes the first policy row from the first month's bordereau. In the demo that's P-001 in January, as before.
+
 ## 3. Bank signature: `app.signing`
 
 - `sign(data: bytes, key: bytes) -> str`: lowercase hex HMAC-SHA256.
@@ -143,6 +166,8 @@ Expected findings on the demo data (as_of = that month's end, all bank files ver
 **Headline:** credit control sees $69,360 late. Ceiling shows $68,340 of it is still in the account, and P-001's $1,020 is gone. Overall, $2,100 of Harbor's money is missing from trust.
 
 ## 5. Gateway: `app.gateway`
+
+Built on the reusable `bounded_agency` package (`bounded_agency/README.md`): `app.gateway` configures its `Gateway` with the five actions below and three hard rules of its own (PAYEE_LOCK, NO_FINDING, BAD_TARGET); the package adds KILL_SWITCH and UNKNOWN_ACTION. The audit log's hash chain (§8 `verify-chain`) is the package's `new_event` / `verify`, so a log written by either verifies with the other.
 
 `decide(proposal: dict, ctx: dict) -> dict`. Pure and deterministic. The model never supplies scores.
 
